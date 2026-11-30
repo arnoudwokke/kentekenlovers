@@ -1,4 +1,9 @@
+<!doctype html>
+<html lang="nl">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a3fa0">
 <title>Kentekenlovers</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +30,8 @@
   --soof:#4aa0dc; --arnoud:#ff5a5f; --sarah:#f48cc6; --nicole:#f5c242; --teamwork:#4cc25a; --alec:#a382ec; --samen:#6d8cff;
   color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
 .wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
@@ -146,8 +152,49 @@ input[type=search]{min-width:0;flex:1 1 180px;max-width:280px}
 .login label{font:700 22px/1.2 var(--f-display)}
 .login input{font:inherit;font-size:16px;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
 .login .btn{justify-self:start;margin-top:4px}
+@media (max-width:600px){
+  body{font-size:15px}
+  .hrow{gap:8px 10px;padding-block:8px 0}
+  .logo{height:32px}.logo .txt{font-size:21px;line-height:28px;padding:0 8px}.logo .band{width:20px}
+  .tag{display:none}
+  #logout{padding:7px 10px;font-size:12px}
+  nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:6px;overflow:visible}
+  nav a{font-size:14px;padding:9px 4px 10px;text-align:center}
+  main{padding-block:16px 48px;gap:16px}
+  h1{font-size:30px}
+  .panel{padding:14px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tile{padding:10px 12px 12px}
+  .tile .num{font-size:30px}.tile .num small{font-size:15px}
+  .tile .who{font-size:13px}
+  .seg button{padding:8px 10px;font-size:13px}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+  .fact{padding:2px 0 2px 10px}
+  .fact .k{font-size:20px;overflow-wrap:anywhere}
+  .fact .t{font-size:12px}
+  .hb{grid-template-columns:76px minmax(0,1fr) 72px!important;gap:8px}
+  .hb .lbl{font-size:13px}
+  input[type=search]{max-width:none;flex-basis:100%}
+  .ctrls select{flex:1 1 40%}
+  .cpgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+  .cp{height:44px;border-width:2px;border-radius:6px}
+  .cp-band{width:22px;padding:3px 0 4px}.cp-band svg{width:14px;height:14px}.cp-band b{font-size:10px}
+  .cp-right{width:8px}
+  .cp-txt{font-size:19px;padding:0 5px 4px;letter-spacing:.02em}
+  .cp-rus{width:30px}.cp-rus b{font-size:15px}.cp-rus span{font-size:7px}.cp-rus i{width:9px;height:6px}
+  .cp-stick{right:4px;bottom:3px;gap:2px}.cp-stick i{width:7px;height:7px}
+  .cp-meta{margin-top:6px;gap:5px}
+  .cp-name{font-size:13px}
+  .pill{font-size:10px;padding:3px 5px}
+  .plate{height:28px}.plate .c{font-size:17px;line-height:25px}
+  .letters{grid-template-columns:repeat(auto-fill,minmax(24px,1fr))}
+  .login{margin:16px auto}
+}
+table.rt td:first-child,table.rt th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+</head>
+<body>
 
 <header>
   <div class="wrap">
@@ -273,13 +320,13 @@ function drawMap(el,{fc,ctx,key,sel,logic,choropleth,proj,micro}){
   const g=svg.append('g');
   g.selectAll('path').data(fc.features).join('path').attr('class','f').attr('d',path)
     .each(function(f){paint(d3.select(this),info(f).val)})
-    .on('mousemove',(e,f)=>showTip(e,info(f).html)).on('mouseleave',hideTip);
+    .on('mousemove',(e,f)=>showTip(e,info(f).html)).on('click',(e,f)=>{e.stopPropagation();showTip(e,info(f).html)}).on('mouseleave',hideTip);
   if(micro){
     const ms=fc.features.filter(f=>MICRO.has(f.properties.id));
     g.selectAll('circle').data(ms).join('circle').attr('r',4.5)
       .attr('cx',f=>path.centroid(f)[0]).attr('cy',f=>path.centroid(f)[1]).attr('stroke','var(--fg)').attr('stroke-width',.8)
       .each(function(f){const v=info(f).val;paint(d3.select(this),v===null?0:v)})
-      .on('mousemove',(e,f)=>showTip(e,info(f).html)).on('mouseleave',hideTip);
+      .on('mousemove',(e,f)=>showTip(e,info(f).html)).on('click',(e,f)=>{e.stopPropagation();showTip(e,info(f).html)}).on('mouseleave',hideTip);
   }
 }
 function legendHTML(sel,logic,choropleth,hatchText){
@@ -490,6 +537,7 @@ function fillPlates(view,key){
   el.innerHTML=rows.map(r=>`<span class="plate ${seenF(r)?'':'no'}" data-i="${all.indexOf(r)}"><span class="b"></span><span class="c">${esc(r.code)}</span><span class="d">${dotPs.filter(p=>r.by.includes(p)).map(p=>`<i style="--c:${COLOR(p)}"></i>`).join('')}</span></span>`).join('')||'<span class="small">Geen codes gevonden.</span>';
   el.onmousemove=e=>{const t=e.target.closest('.plate');if(!t)return hideTip();const r=all[+t.dataset.i];
     showTip(e,`<b>${esc(r.code)}</b> · ${esc(label(r))}${r.regio?`<div style="opacity:.8">${esc(r.regio)}</div>`:''}${regionOf(r)?`<div style="opacity:.8">${esc(regionOf(r))}</div>`:''}<div style="margin-top:4px">${whoDots(r.by,[...dotPs,'Teamwork'])}</div>`)};
+  el.onclick=e=>{if(e.target.closest('.plate')){e.stopPropagation();el.onmousemove(e)}};
   el.onmouseleave=hideTip;
 }
 function wireBrowser(view,key){
@@ -567,7 +615,7 @@ function renderCountryMap(v){
   else if(key==='RO'){drawMap(el,{fc:GEO.ro,key,sel,logic})}
   else if(key==='BG'){drawMap(el,{fc:GEO.bg,key,sel,logic})}
   document.getElementById('leg-'+v.id).innerHTML=legendHTML(sel,logic,!!cho,hatch)
-    +(key==='DE'&&st.layer==='kreise'?'<p class="note">Kreise volgen de grenzen van vóór de herindelingen van 2007–2011, zodat oude kentekens (zoals ANA, AU of DBR) precies op hun eigen gebied passen. Ga er met de muis overheen voor de codes.</p>':'')
+    +(key==='DE'&&st.layer==='kreise'?'<p class="note">Kreise volgen de grenzen van vóór de herindelingen van 2007–2011, zodat oude kentekens (zoals ANA, AU of DBR) precies op hun eigen gebied passen. Beweeg of tik op een Kreis voor de codes.</p>':'')
     +(key==='landen'?'<p class="note">Kleine landen staan als stip op de kaart. SCO (Schotland), GB en UK delen het Verenigd Koninkrijk.</p>':'');
 }
 function afterCountry(v){
@@ -597,6 +645,8 @@ function render(){
   else{main.innerHTML=countryView(v);afterCountry(v)}
   try{localStorage.setItem('kl-view',v.id)}catch(e){}
 }
+document.addEventListener('click',hideTip);
+addEventListener('scroll',hideTip,{passive:true});
 addEventListener('hashchange',()=>{if(DATA){render();scrollTo(0,0)}});
 function b64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function decryptData(pw){
@@ -634,3 +684,5 @@ document.getElementById('logout').onclick=()=>{try{localStorage.removeItem('kl-p
 (async()=>{let pw=null;try{pw=localStorage.getItem('kl-pw')}catch(e){}
   if(!(pw&&await tryLogin(pw,true)))showLogin()})();
 </script>
+</body>
+</html>
