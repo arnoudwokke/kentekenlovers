@@ -1,0 +1,17 @@
+# Kentekenlovers
+
+Stats en kaarten van de gespotte kentekencodes van Soof, Arnoud, Sarah en Nicole (plus Alec als gast bij de landen): landen, Duitsland, Polen, Roemenië en Bulgarije.
+
+De site is één statische pagina, zonder build-stap:
+
+- `index.html`: de pagina (D3 via cdnjs voor de kaarten)
+- `data.enc.json`: alle codes met wie ze gespot heeft, versleuteld met het antwoord op de inlogvraag (AES-GCM, PBKDF2). De pagina ontsleutelt hem in de browser na het inloggen.
+- `geo.json`: vereenvoudigde kaartdata (Natural Earth, deutschlandGeoJSON, polska-geojson, click_that_hood, Bulgaria-geocoding)
+
+Lokaal bekijken: `python3 -m http.server` in deze map en open http://localhost:8000.
+
+## Data bijwerken
+
+De data komt uit een PDF-export van de Google Sheet. De scripts in `tools/` lezen de vinkjes uit de PDF (via `pdftotext -bbox` en de pixelkleur van elk vakje) en bouwen `data.json` en `geo.json`. De paden in de scripts wijzen nog naar een tijdelijke werkmap; pas die aan voordat je ze opnieuw draait.
+
+Na het opnieuw bouwen van `data.json`: versleutel hem met `python3 tools/encrypt.py pad/naar/data.json data.enc.json` (het script vraagt het wachtwoord) en commit alleen `data.enc.json`, niet `data.json`.

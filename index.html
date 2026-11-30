@@ -1,0 +1,636 @@
+<meta charset="utf-8">
+<title>Kentekenlovers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: sticky plate-header with tabs, then per-land dashboards: tiles, map + region table, nerd panels, code browser */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --surface2:#f6f8fb; --fg:#151a22; --muted:#5d6675; --line:#d8dde5;
+  --eu:#1a3fa0; --eu-ink:#ffffff; --star:#ffcc00; --empty:#e3e7ed; --mapline:#ffffff;
+  --soof:#1f78b4; --arnoud:#e0262d; --sarah:#e86fb3; --nicole:#e9ab1c; --teamwork:#2f9a3c; --alec:#7a4fc9; --samen:#1a3fa0;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1117; --surface:#161a22; --surface2:#1c212b; --fg:#e7eaf0; --muted:#97a0ae; --line:#2a303b;
+  --eu:#3d63d6; --eu-ink:#ffffff; --empty:#262c37; --mapline:#0e1117;
+  --soof:#4aa0dc; --arnoud:#ff5a5f; --sarah:#f48cc6; --nicole:#f5c242; --teamwork:#4cc25a; --alec:#a382ec; --samen:#6d8cff;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1117; --surface:#161a22; --surface2:#1c212b; --fg:#e7eaf0; --muted:#97a0ae; --line:#2a303b;
+  --eu:#3d63d6; --eu-ink:#ffffff; --empty:#262c37; --mapline:#0e1117;
+  --soof:#4aa0dc; --arnoud:#ff5a5f; --sarah:#f48cc6; --nicole:#f5c242; --teamwork:#4cc25a; --alec:#a382ec; --samen:#6d8cff;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:12px 0}
+.logo{display:inline-flex;align-items:stretch;border:2px solid var(--fg);border-radius:5px;overflow:hidden;background:#fff;height:38px;flex:none}
+.logo .band{background:#1a3fa0;color:#fff;width:24px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px 0;font:600 10px/1 var(--f-display)}
+.logo .band i{display:block;width:12px;height:12px;border-radius:50%;border:1.5px dotted #ffcc00}
+.logo .txt{font:700 26px/34px var(--f-display);letter-spacing:.06em;color:#111;padding:0 10px}
+.tag{color:var(--muted);font-size:13px;min-width:0}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+nav a{font:600 16px/1 var(--f-display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:10px 12px 11px;border-bottom:3px solid transparent;white-space:nowrap}
+nav a:hover{color:var(--fg)}
+nav a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--eu)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--eu);outline-offset:2px}
+main{padding-block:20px 60px;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:.02em;text-wrap:balance;margin:0}
+h1{font-size:34px;line-height:1.05}
+h2{font-size:22px;text-transform:uppercase;letter-spacing:.05em}
+h3{font-size:17px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.lede{color:var(--muted);max-width:68ch;margin:6px 0 0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.panel>h2,.panel>h3{margin-bottom:12px}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ph h2,.ph h3{margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 14px;position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c)}
+.tile .who{font:600 15px/1 var(--f-display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tile .num{font:700 36px/1.05 var(--f-display);margin-top:6px;font-variant-numeric:tabular-nums}
+.tile .num small{font-size:18px;color:var(--muted);font-weight:600}
+.tile .pct{font:500 13px/1.2 var(--f-mono);color:var(--muted);margin-top:2px}
+.bar{height:6px;background:var(--empty);border-radius:3px;margin-top:10px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--c)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.seg button{font:600 13px/1 var(--f-display);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);background:var(--surface2);color:var(--fg);padding:7px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.map{width:100%;position:relative}
+.map svg{display:block;width:100%;height:auto;max-height:620px;margin:0 auto}
+.map path.f{stroke:var(--mapline);stroke-width:.6;transition:fill .25s}
+.map path.f:hover{stroke:var(--fg);stroke-width:1.2}
+.map path.ctx{fill:var(--empty);opacity:.45;stroke:var(--mapline);stroke-width:.4}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:12px;color:var(--muted);margin-top:8px;align-items:center}
+.legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+#tip{position:fixed;pointer-events:none;z-index:20;background:var(--fg);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:12px;max-width:280px;opacity:0;transition:opacity .1s}
+#tip b{font-weight:600}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.tscroll{overflow-x:auto}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font:600 13px/1.2 var(--f-display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);cursor:pointer;user-select:none}
+th.sorted::after{content:" ▾"}
+td.heat{position:relative}
+td.heat span{position:relative}
+td.heat::before{content:"";position:absolute;inset:3px 2px;border-radius:3px;background:var(--c);opacity:var(--o)}
+.mono{font-family:var(--f-mono);font-size:12px}
+.plates{display:flex;flex-wrap:wrap;gap:6px}
+.plate{display:inline-flex;align-items:stretch;border:1.5px solid #222;border-radius:4px;background:#fff;color:#111;height:30px;overflow:hidden;cursor:default}
+.plate .b{width:10px;background:#1a3fa0;flex:none}
+.plate .c{font:700 19px/27px var(--f-display);letter-spacing:.05em;padding:0 7px 0 6px;min-width:34px;text-align:center}
+.plate .d{display:flex;flex-direction:column;justify-content:center;gap:2px;padding-right:5px}
+.plate .d i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.plate.no{opacity:.38;border-style:dashed}
+.plate.big{height:auto}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+input[type=search],select{font:inherit;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+input[type=search]{min-width:0;flex:1 1 180px;max-width:280px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.fact{border-left:3px solid var(--c,var(--eu));padding:4px 0 4px 12px}
+.fact .k{font:700 26px/1.1 var(--f-display)}
+.fact .t{color:var(--muted);font-size:13px}
+.hbars{display:grid;gap:8px}
+.hb{display:grid;grid-template-columns:90px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px}
+.hb .lbl{font:600 14px/1 var(--f-display);text-transform:uppercase;letter-spacing:.05em}
+.hb .track{height:16px;background:var(--empty);border-radius:3px;display:flex;overflow:hidden}
+.hb .track i{display:block;height:100%}
+.hb .v{text-align:right;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.matrix td,.matrix th{text-align:center}
+.matrix td{font-family:var(--f-mono);font-size:12px}
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:4px;align-items:end}
+.lt{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
+.lt .col{width:100%;height:90px;background:var(--empty);border-radius:3px;position:relative;overflow:hidden}
+.lt .col i{position:absolute;left:0;right:0;bottom:0;background:var(--samen)}
+.lt b{font:700 14px/1 var(--f-display);color:var(--fg)}
+.small{font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 12px/1 var(--f-mono);background:var(--surface2);border:1px solid var(--line);padding:4px 6px;border-radius:4px}
+.loading{padding:60px 0;color:var(--muted);text-align:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.hlink{color:inherit;text-decoration:none}.hlink:hover{text-decoration:underline}
+.btn{font:600 14px/1 var(--f-display);letter-spacing:.05em;text-transform:uppercase;background:var(--eu);color:var(--eu-ink);border:1px solid var(--eu);border-radius:6px;padding:9px 14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+.expgroup .chip{font-size:11px}
+.cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px 18px}
+.cp{display:flex;align-items:stretch;height:66px;border:3px solid;border-radius:8px;overflow:hidden;position:relative;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 3px 8px rgba(0,0,0,.18)}
+.cp-band{width:36px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 0 6px;color:#fff}
+.cp-band b{margin-top:auto;font:600 15px/1 var(--f-display);text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.cp-right{width:14px;padding:0}
+.cp-txt{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;font:600 34px/1 var(--f-display);letter-spacing:.04em;white-space:nowrap;padding:0 12px 6px;overflow:hidden}
+.cp-rus{flex:none;width:52px;border-left:2px solid currentColor;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.cp-rus b{font:600 26px/1 var(--f-display)}
+.cp-rus span{display:flex;align-items:center;gap:3px;font:600 10px/1 var(--f-display)}
+.cp-rus i{display:inline-block;width:14px;height:9px;border:1px solid #999}
+.cp-stick{position:absolute;right:6px;bottom:5px;display:flex;gap:3px}
+.cp-stick i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
+.cp-card.no .cp{opacity:.45;filter:grayscale(.7)}
+.cp-meta{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.cp-name{font-size:14px}.cp-name b{font-family:var(--f-mono);font-size:12px;margin-right:4px}
+.cp-who{display:flex;flex-wrap:wrap;gap:4px}
+.pill{font:600 12px/1 var(--f-display);letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted)}
+.pill.on{background:var(--c);border:1px solid var(--c);color:#fff}
+.login{max-width:420px;margin:40px auto;display:grid;gap:18px;justify-items:start}
+.login form{display:grid;gap:8px;width:100%}
+.login label{font:700 22px/1.2 var(--f-display)}
+.login input{font:inherit;font-size:16px;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+.login .btn{justify-self:start;margin-top:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="hrow">
+      <span class="logo" aria-label="Kentekenlovers"><span class="band"><i></i>EU</span><span class="txt">KENTEKEN·LOVERS</span></span>
+      <span class="tag" id="tagline">Wie heeft welke regio gespot?</span><button class="btn ghost" id="logout" hidden style="margin-left:auto">Uitloggen</button>
+    </div>
+    <nav id="nav" aria-label="Lijsten" hidden></nav>
+  </div>
+</header>
+<div class="wrap"><main id="main"><div class="loading">Even laden…</div></main></div>
+<div id="tip" role="tooltip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+const PEOPLE=['Soof','Arnoud','Sarah','Nicole'];
+const COLOR=p=>`var(--${p.toLowerCase()})`;
+const VIEWS=[
+  {id:'overzicht',label:'Overzicht'},
+  {id:'landen',label:'Landen',sheet:'landen'},
+  {id:'duitsland',label:'Duitsland',sheet:'DE'},
+  {id:'polen',label:'Polen',sheet:'PL'},
+  {id:'roemenie',label:'Roemenië',sheet:'RO'},
+  {id:'bulgarije',label:'Bulgarije',sheet:'BG'},
+];
+const LISTS=['landen','DE','PL','RO','BG'];
+const SHEETNAME={landen:'Landen',DE:'Duitsland',PL:'Polen',RO:'Roemenië',BG:'Bulgarije'};
+const PLATE2ISO={AL:'ALB',BY:'BLR',FL:'LIE',GE:'GEO',KG:'KGZ',M:'MLT',MA:'MAR',MD:'MDA',MNE:'MNE',OM:'OMN',RSM:'SMR',SCO:'GBR',UZ:'UZB',AND:'AND',IS:'ISL',MC:'MCO',RKS:'KOS',RUS:'RUS',V:'VAT',GR:'GRC',AM:'ARM',BIH:'BIH',GB:'GBR',NMK:'MKD',A:'AUT',B:'BEL',BG:'BGR',CH:'CHE',CZ:'CZE',D:'DEU',DK:'DNK',E:'ESP',EST:'EST',F:'FRA',FIN:'FIN',H:'HUN',HR:'HRV',I:'ITA',IRL:'IRL',KZ:'KAZ',L:'LUX',LT:'LTU',LV:'LVA',N:'NOR',NL:'NLD',P:'PRT',PL:'POL',RO:'ROU',S:'SWE',SK:'SVK',SLO:'SVN',SRB:'SRB',TR:'TUR',UA:'UKR',UK:'GBR'};
+const MICRO=new Set(['VAT','MCO','SMR','LIE','AND','MLT']);
+let DATA,GEO;
+const state={};
+const fmtP=x=>(x*100).toFixed(1).replace('.',',')+'%';
+const cn=n=>n+(n===1?' code':' codes');
+const pct=x=>Math.round(x*100)+'%';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let downloadsApi=null;
+try{window.claude?.use?.('downloads').then(d=>{downloadsApi=d}).catch(()=>{})}catch(e){}
+
+/* ---------- helpers ---------- */
+function sheetPeople(key){return [...DATA.sheets[key].people]}
+function mapPeople(key){return key==='landen'?[...sheetPeople(key),'Alec']:sheetPeople(key)}
+function rowsOf(key){return DATA.sheets[key].rows}
+function has(r,p){return p==='Samen'?r.by.some(x=>x!=='Alec'):r.by.includes(p)}
+function count(rows,p){return rows.filter(r=>has(r,p)).length}
+function nPeople(r,ps){return ps.filter(p=>r.by.includes(p)).length}
+function label(r){return r.naam||r.oorsprong||''}
+function regionOf(r){return r.bundesland||r.woj_nl||r.continent||''}
+
+/* ---------- tooltip ---------- */
+const tip=document.getElementById('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;moveTip(e)}
+function moveTip(e){const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hideTip(){tip.style.opacity=0}
+function whoDots(by,ps){return ps.filter(p=>by.includes(p)).map(p=>`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${COLOR(p)};margin-right:3px"></span>${p}`).join(' &nbsp;')||'<i>nog door niemand</i>'}
+
+/* ---------- small components ---------- */
+function tiles(key){
+  const rows=rowsOf(key),n=rows.length;
+  const list=[...sheetPeople(key),'Teamwork','Samen'];
+  let html=list.map(p=>{const c=count(rows,p);const lab=p==='Samen'?'Samen (uniek)':p;
+    return `<div class="tile" style="--c:${COLOR(p)}"><div class="who">${lab}</div><div class="num">${c}<small> / ${n}</small></div><div class="pct">${fmtP(c/n)}</div><div class="bar"><i style="width:${c/n*100}%"></i></div></div>`}).join('');
+  if(key==='landen'){const a=rows.filter(r=>r.alecTracked);const c=a.filter(r=>r.by.includes('Alec')).length;
+    html+=`<div class="tile" style="--c:var(--alec)"><div class="who">Alec (gast)</div><div class="num">${c}<small> / ${a.length}</small></div><div class="pct">${fmtP(c/a.length)}</div><div class="bar"><i style="width:${c/a.length*100}%"></i></div></div>`}
+  return `<div class="tiles">${html}</div>`;
+}
+function personBars(key,{showTeam=true}={}){
+  const rows=rowsOf(key),n=rows.length;const ps=[...sheetPeople(key),...(showTeam?['Teamwork','Samen']:[])];
+  return `<div class="hbars">${ps.map(p=>{const c=count(rows,p);return `<div class="hb" style="grid-template-columns:96px minmax(0,1fr) 92px"><span class="lbl" style="color:${COLOR(p)}">${p==='Samen'?'Samen':p}</span><span class="track"><i style="width:${c/n*100}%;background:${COLOR(p)}"></i></span><span class="v">${c} · ${pct(c/n)}</span></div>`}).join('')}</div>`;
+}
+
+/* ---------- map ---------- */
+function mapState(view,key){
+  const st=state[view]||(state[view]={});
+  if(!st.sel) st.sel=new Set(sheetPeople(key));
+  if(!st.logic) st.logic='any';
+  return st;
+}
+function personToggles(view,key){
+  const st=mapState(view,key);const opts=[...mapPeople(key),'Teamwork'];
+  return `<div class="ctrls"><div class="seg" role="group" aria-label="Personen op de kaart">${opts.map(m=>`<button data-person="${m}" aria-pressed="${st.sel.has(m)}" style="--c:${COLOR(m)}"><span class="dot"></span>${m}</button>`).join('')}</div>
+  <div class="seg" role="group" aria-label="Combineren"><button data-logic="any" aria-pressed="${st.logic==='any'}" title="Gekleurd als minstens één van de aangevinkte personen hem heeft">Wie dan ook</button><button data-logic="all" aria-pressed="${st.logic==='all'}" title="Gekleurd als alle aangevinkte personen hem hebben">Allemaal</button></div></div>`;
+}
+/* Is a set of rows spotted for selection? returns {k: #selected who have any row, ok:boolean} */
+function selScore(rs,sel,logic){
+  const who=sel.filter(p=>rs.some(r=>r.by.includes(p)));
+  const ok=logic==='all'?who.length===sel.length&&sel.length>0:who.length>0;
+  return {k:who.length,ok,who};
+}
+function rowOk(r,sel,logic){return logic==='all'?sel.every(p=>r.by.includes(p)):sel.some(p=>r.by.includes(p))}
+
+function drawMap(el,{fc,ctx,key,sel,logic,choropleth,proj,micro}){
+  const rows=rowsOf(key);const byCode=new Map(rows.map(r=>[r.code,r]));
+  const W=800,H=600;
+  const projection=(proj||d3.geoMercator)();
+  projection.fitExtent([[4,4],[W-4,H-4]],fc);
+  const path=d3.geoPath(projection);
+  const h=Math.ceil(path.bounds(fc)[1][1]+6);
+  el.innerHTML='';
+  if(!sel.length){el.innerHTML='<p class="small" style="padding:40px 0;text-align:center">Vink minstens één persoon aan om de kaart te kleuren.</p>';return}
+  const single=sel.length===1;const col=single?COLOR(sel[0]):'var(--samen)';
+  const gradient=!single&&logic==='any'&&!choropleth;
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${h}`).attr('role','img').attr('aria-label','Kaart');
+  const defs=svg.append('defs');
+  const pat=defs.append('pattern').attr('id','hatch').attr('width',5).attr('height',5).attr('patternUnits','userSpaceOnUse').attr('patternTransform','rotate(45)');
+  pat.append('rect').attr('width',5).attr('height',5).attr('fill','var(--empty)');
+  pat.append('line').attr('x1',0).attr('y1',0).attr('x2',0).attr('y2',5).attr('stroke','var(--line)').attr('stroke-width',2);
+  if(ctx) svg.append('g').selectAll('path').data(ctx.features).join('path').attr('class','ctx').attr('d',path);
+  const allPs=[...mapPeople(key),'Teamwork'];
+  function info(f){
+    if(choropleth){
+      const g=choropleth(f);const tot=g.length;const c=g.filter(r=>rowOk(r,sel,logic)).length;
+      const per=allPs.filter(p=>sel.includes(p)).map(p=>`<div>${p}: ${g.filter(r=>r.by.includes(p)).length}/${tot}</div>`).join('');
+      return {val:tot?c/tot:null,html:`<b>${esc(f.properties.name)}</b><div>${tot?`${c}/${tot} codes (${fmtP(c/tot)})`:'geen codes'}</div><div style="opacity:.8;margin-top:4px">${per}</div>`};
+    }
+    const rs=(f.properties.codes||[]).map(c=>byCode.get(c)).filter(Boolean);
+    let val=null;
+    if(rs.length){const s=selScore(rs,sel,logic);val=gradient?s.k/sel.length:(s.ok?1:0)}
+    const lines=rs.map(r=>`<div><span class="mono">${esc(r.code)}</span> ${esc(label(r))}: ${esc(allPs.filter(p=>r.by.includes(p)).join(', ')||'niemand')}</div>`).join('');
+    return {val,html:`<b>${esc(f.properties.name)}</b>${f.properties.state?` <span style="opacity:.7">· ${esc(f.properties.state)}</span>`:''}${lines||'<div style="opacity:.8">geen eigen code in de lijst</div>'}`};
+  }
+  const op=v=>choropleth?0.12+0.88*v:gradient?0.25+0.75*v:1;
+  const paint=(s,val)=>{if(val===null)s.style('fill','url(#hatch)').style('fill-opacity',1);else if(val===0)s.style('fill','var(--empty)').style('fill-opacity',1);else s.style('fill',col).style('fill-opacity',op(val))};
+  const g=svg.append('g');
+  g.selectAll('path').data(fc.features).join('path').attr('class','f').attr('d',path)
+    .each(function(f){paint(d3.select(this),info(f).val)})
+    .on('mousemove',(e,f)=>showTip(e,info(f).html)).on('mouseleave',hideTip);
+  if(micro){
+    const ms=fc.features.filter(f=>MICRO.has(f.properties.id));
+    g.selectAll('circle').data(ms).join('circle').attr('r',4.5)
+      .attr('cx',f=>path.centroid(f)[0]).attr('cy',f=>path.centroid(f)[1]).attr('stroke','var(--fg)').attr('stroke-width',.8)
+      .each(function(f){const v=info(f).val;paint(d3.select(this),v===null?0:v)})
+      .on('mousemove',(e,f)=>showTip(e,info(f).html)).on('mouseleave',hideTip);
+  }
+}
+function legendHTML(sel,logic,choropleth,hatchText){
+  if(!sel.length) return '';
+  const single=sel.length===1;const col=single?COLOR(sel[0]):'var(--samen)';
+  const who=single?sel[0]:logic==='all'?'alle aangevinkte personen':'iemand van de aangevinkten';
+  let s;
+  if(choropleth){
+    s=`<span>0%</span>${[0.1,0.3,0.5,0.7,0.9].map(v=>`<span class="sw" style="background:${col};opacity:${0.12+0.88*v};margin:0"></span>`).join('')}<span>100% van de codes in die regio gespot door ${who}</span>`;
+  }else if(!single&&logic==='any'){
+    s=sel.map((p,i)=>`<span><span class="sw" style="background:var(--samen);opacity:${0.25+0.75*((i+1)/sel.length)}"></span>${i+1} van ${sel.length}</span>`).join('')+`<span><span class="sw" style="background:var(--empty)"></span>nog niemand van hen</span>`;
+  }else{
+    s=`<span><span class="sw" style="background:${col}"></span>gespot door ${who}</span><span><span class="sw" style="background:var(--empty)"></span>nog niet</span>`;
+  }
+  if(hatchText) s+=`<span><span class="sw" style="background:repeating-linear-gradient(45deg,var(--empty) 0 2px,var(--line) 2px 4px)"></span>${hatchText}</span>`;
+  return `<div class="legend">${s}</div>`;
+}
+
+/* ---------- region table ---------- */
+function regionTable(key,gk,labelName){
+  const ps=sheetPeople(key);const rows=rowsOf(key);const groups=d3.groups(rows,r=>r[gk]).map(([g,rs])=>({g,rs,n:rs.length}));
+  const cols=[...ps,'Teamwork','Samen'];
+  const st=state['tbl_'+key]||(state['tbl_'+key]={sort:'n',desc:true});
+  const val=(G,c)=>c==='n'?G.n:c==='g'?G.g:G.rs.filter(r=>has(r,c)).length/G.n;
+  groups.sort((a,b)=>{const x=val(a,st.sort),y=val(b,st.sort);return (x<y?-1:x>y?1:0)*(st.desc?-1:1)});
+  return `<div class="tscroll"><table class="rt" data-key="${key}" data-gk="${gk}" data-label="${labelName}"><thead><tr><th data-s="g" class="${st.sort==='g'?'sorted':''}">${labelName}</th><th data-s="n" class="${st.sort==='n'?'sorted':''}">Codes</th>${cols.map(c=>`<th data-s="${c}" class="${st.sort===c?'sorted':''}">${c}</th>`).join('')}</tr></thead><tbody>${groups.map(G=>`<tr><td>${esc(G.g||'—')}</td><td>${G.n}</td>${cols.map(c=>{const k=G.rs.filter(r=>has(r,c)).length,p=k/G.n;return `<td class="heat" style="--c:${COLOR(c)};--o:${(p*0.55).toFixed(2)}" title="${k} van ${G.n}"><span>${Math.round(p*100)}%</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- facts ---------- */
+function longestRun(rows,pred){let best=[],cur=[];for(const r of rows){if(pred(r)){cur.push(r);if(cur.length>best.length)best=[...cur]}else cur=[]}return best}
+function factsFor(key){
+  const rows=rowsOf(key),ps=sheetPeople(key),n=rows.length,F=[];
+  const add=(c,k,t)=>F.push({c,k,t});
+  const ranked=ps.map(p=>[p,count(rows,p)]).sort((a,b)=>b[1]-a[1]);
+  const [lead,leadN]=ranked[0];
+  add(COLOR(lead),`${lead} · ${leadN}`,`heeft de meeste codes in ${SHEETNAME[key]} (${pct(leadN/n)})`);
+  if(ranked.length>1){const gap=ranked[0][1]-ranked[1][1];add(COLOR(ranked[1][0]),cn(gap),`achterstand van ${ranked[1][0]} op ${lead}`)}
+  const all=rows.filter(r=>ps.every(p=>r.by.includes(p))).length;
+  add('var(--teamwork)',cn(all),`door ${ps.length===2?'allebei':'alle '+ps.length} gespot`);
+  const none=rows.filter(r=>nPeople(r,ps)===0);
+  add('var(--muted)',cn(none.length),`nog door niemand gespot${none.length&&none.length<=4?': '+none.map(r=>r.code).join(', '):''}`);
+  const uniq=ps.map(p=>[p,rows.filter(r=>r.by.includes(p)&&nPeople(r,ps)===1)]).sort((a,b)=>b[1].length-a[1].length);
+  if(uniq[0][1].length) add(COLOR(uniq[0][0]),`${uniq[0][0]} · ${uniq[0][1].length} exclusief`,`codes die verder niemand heeft, zoals ${uniq[0][1].slice(0,3).map(r=>r.code).join(', ')}`);
+  if(ps.length>2){
+    let best=null,worst=null;
+    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j];const both=rows.filter(r=>r.by.includes(a)&&r.by.includes(b)).length,either=rows.filter(r=>r.by.includes(a)||r.by.includes(b)).length;const J=both/either;
+      if(!best||J>best.J)best={a,b,J,both};if(!worst||J<worst.J)worst={a,b,J,both}}
+    add('var(--samen)',`${best.a} & ${best.b}`,`lijken het meest op elkaar: ${best.both} gedeelde codes, ${pct(best.J)} overlap`);
+    add('var(--samen)',`${worst.a} & ${worst.b}`,`spotten het meest verschillend: maar ${pct(worst.J)} overlap`);
+  }else if(ps.length===2){
+    const [a,b]=ps;const onlyA=rows.filter(r=>r.by.includes(a)&&!r.by.includes(b)).length,onlyB=rows.filter(r=>r.by.includes(b)&&!r.by.includes(a)).length;
+    add(COLOR(a),`${onlyA} tegen ${onlyB}`,`codes die alleen ${a} heeft, tegen alleen ${b}`);
+  }
+  const avg=d3.mean(rows,r=>nPeople(r,ps));
+  add('var(--samen)',avg.toFixed(2).replace('.',','),`gemiddeld aantal spotters per code (max ${ps.length})`);
+  const run=longestRun(rows,r=>nPeople(r,ps)>0);
+  if(run.length>2) add('var(--samen)',`${run.length} op rij`,`langste alfabetische reeks gespotte codes: ${run[0].code} t/m ${run[run.length-1].code}`);
+  const gap=longestRun(rows,r=>nPeople(r,ps)===0);
+  if(gap.length>1) add('var(--muted)',`${gap.length} gaten op rij`,`langste reeks ongespotte codes: ${gap[0].code} t/m ${gap[gap.length-1].code}`);
+  const letters=d3.groups(rows,r=>r.code[0]).map(([L,rs])=>({L,rs,c:count(rs,'Samen')}));
+  const full=letters.filter(x=>x.c===x.rs.length&&x.rs.length>1);
+  const worstL=letters.filter(x=>x.rs.length>=3).sort((a,b)=>a.c/a.rs.length-b.c/b.rs.length)[0];
+  if(full.length) add('var(--samen)',full.map(x=>x.L).join(' '),`beginletter${full.length>1?'s':''} waarvan jullie alle codes hebben`);
+  if(worstL) add('var(--muted)',`Letter ${worstL.L}`,`zwakste beginletter: ${worstL.c} van ${worstL.rs.length} gespot`);
+  const lens=d3.groups(rows,r=>[...r.code].length).sort((a,b)=>a[0]-b[0]);
+  if(lens.length>1){const best=lens.map(([L,rs])=>[L,count(rs,'Samen')/rs.length]).sort((a,b)=>b[1]-a[1])[0];add('var(--samen)',`${best[0]} ${best[0]===1?'letter':'letters'}`,`codes van deze lengte worden het vaakst gespot (${pct(best[1])})`)}
+  // list specific
+  if(key==='DE'){
+    const st=d3.groups(rows,r=>r.bundesland).filter(g=>g[0]!=='bundesweit'&&g[1].length>=5).map(([g,rs])=>[g,count(rs,'Samen')/rs.length,rs.length]).sort((a,b)=>a[1]-b[1]);
+    add('var(--samen)',st[st.length-1][0],`meest complete Bundesland: ${pct(st[st.length-1][1])} van ${st[st.length-1][2]} codes`);
+    add('var(--muted)',st[0][0],`grootste witte vlek: pas ${pct(st[0][1])} van ${st[0][2]} codes`);
+    const uml=rows.filter(r=>/[ÄÖÜ]/.test(r.code));add('var(--nicole)',`${count(uml,'Samen')} / ${uml.length}`,`codes met een umlaut gespot (${uml.filter(r=>nPeople(r,ps)).map(r=>r.code).slice(0,6).join(', ')}…)`);
+    const sonder=rows.filter(r=>r.bundesland==='bundesweit');add('var(--fg)',`${count(sonder,'Samen')} / ${sonder.length}`,`bijzondere codes gespot (Bundeswehr, Bundespolizei, THW, NATO, filmkentekens)`);
+    ps.forEach(p=>{const fav=d3.groups(rows,r=>r.bundesland).filter(g=>g[0]!=='bundesweit'&&g[1].length>=5).map(([g,rs])=>[g,count(rs,p)/rs.length]).sort((a,b)=>b[1]-a[1])[0];add(COLOR(p),`${p} ♥ ${fav[0]}`,`favoriete Bundesland: ${pct(fav[1])} compleet`)});
+    const L=rowsOf('DE_letters');add('var(--teamwork)',`${L.filter(r=>PEOPLE.every(p=>r.by.includes(p))).length} / ${L.length}`,`losse letters die alle vier hebben`);
+  }
+  if(key==='PL'){
+    const w=d3.groups(rows,r=>r.woj_nl).map(([g,rs])=>[g,count(rs,'Samen')/rs.length,rs.length]).sort((a,b)=>b[1]-a[1]);
+    add('var(--samen)',w[0][0],`meest complete woiwodschap: ${pct(w[0][1])}`);
+    add('var(--muted)',w[w.length-1][0],`minst gespotte woiwodschap: ${pct(w[w.length-1][1])}`);
+    const stad=rows.filter(r=>/\(stad\)/i.test(r.naam));add('var(--samen)',`${count(stad,'Samen')} / ${stad.length}`,`stadscodes (stad) gespot`);
+    ps.forEach(p=>{const k=d3.groups(rows,r=>r.woj).filter(([g,rs])=>rs.some(r=>r.by.includes(p))).length;add(COLOR(p),`${p} · ${k}/16`,`woiwodschappen met minstens één spot`)});
+  }
+  if(key==='RO'){const miss=rows.filter(r=>nPeople(r,ps)===0);add('var(--samen)',miss.length?miss.map(r=>r.naam).join(', '):'Compleet!',miss.length?`de enige judeţ${miss.length>1?'e':''} die nog ontbreekt`:'alle judeţe gespot')}
+  if(key==='BG'){const sof=rows.filter(r=>['C','CA','CB'].includes(r.code));add('var(--samen)',`${count(sof,'Samen')} / 3`,`Sofia-stadscodes (C, CA, CB) gespot`)}
+  if(key==='landen'){
+    const as=rows.filter(r=>/Azi/.test(r.continent));add('var(--samen)',`${count(as,'Samen')} / ${as.length}`,`(deels) Aziatische landen gespot`);
+    const af=rows.filter(r=>r.continent==='Afrika');if(af.length)add('var(--samen)',`${count(af,'Samen')} / ${af.length}`,`Afrikaanse landen gespot (${af.map(r=>r.naam).join(', ')})`);
+    const al=rows.filter(r=>r.alecTracked);const ah=al.filter(r=>r.by.includes('Alec')&&!PEOPLE.some(p=>r.by.includes(p)));
+    add('var(--alec)',`Alec · ${ah.length}`,ah.length?`landen die Alec heeft en jullie niet: ${ah.map(r=>r.naam).join(', ')}`:'landen die Alec heeft en jullie niet');
+  }
+  return F;
+}
+function factsHTML(F){return `<div class="facts">${F.map(f=>`<div class="fact" style="--c:${f.c}"><div class="k">${esc(f.k)}</div><div class="t">${esc(f.t)}</div></div>`).join('')}</div>`}
+
+/* ---------- nerd panels ---------- */
+function nerdPanels(key){
+  const ps=sheetPeople(key);const rows=rowsOf(key);const n=rows.length;
+  const mat=`<table class="matrix"><thead><tr><th></th>${ps.map(p=>`<th style="color:${COLOR(p)}">${p}</th>`).join('')}</tr></thead><tbody>${ps.map(a=>`<tr><th style="text-align:left;color:${COLOR(a)}">${a}</th>${ps.map(b=>{
+      if(a===b) return `<td>${count(rows,a)}</td>`;
+      const both=rows.filter(r=>r.by.includes(a)&&r.by.includes(b)).length;const either=rows.filter(r=>r.by.includes(a)||r.by.includes(b)).length;
+      const j=either?both/either:0;return `<td class="heat" style="--c:var(--samen);--o:${(j*.5).toFixed(2)}" title="${both} samen, overlap ${fmtP(j)}"><span>${both}<br><span class="small">${Math.round(j*100)}%</span></span></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+  const uniq=ps.map(p=>({p,rs:rows.filter(r=>nPeople(r,ps)===1&&r.by.includes(p))}));
+  const maxU=Math.max(1,...uniq.map(u=>u.rs.length));
+  const uniqHTML=`<div class="hbars">${uniq.map(u=>`<div class="hb"><span class="lbl" style="color:${COLOR(u.p)}">${u.p}</span><span class="track"><i style="width:${u.rs.length/maxU*100}%;background:${COLOR(u.p)}"></i></span><span class="v">${u.rs.length}</span></div>`).join('')}</div>
+    <div class="note">Codes die alleen deze persoon heeft. ${uniq.filter(u=>u.rs.length).map(u=>`<br><b>${u.p}:</b> ${u.rs.slice(0,14).map(r=>`<span class="mono">${esc(r.code)}</span>`).join(' ')}${u.rs.length>14?' …':''}`).join('')}</div>`;
+  const dist=d3.range(ps.length+1).map(k=>rows.filter(r=>nPeople(r,ps)===k).length);const maxD=Math.max(...dist);
+  const distHTML=`<div class="hbars">${dist.map((v,k)=>`<div class="hb"><span class="lbl">${k===0?'Niemand':k===ps.length?'Iedereen':k+' van '+ps.length}</span><span class="track"><i style="width:${v/maxD*100}%;background:var(--samen);opacity:${k===0?.35:0.35+0.65*k/ps.length}"></i></span><span class="v">${v} · ${Math.round(v/n*100)}%</span></div>`).join('')}</div>`;
+  const lens=d3.groups(rows,r=>[...r.code].length).sort((a,b)=>a[0]-b[0]);
+  const lenHTML=`<div class="tscroll"><table><thead><tr><th>Lengte</th><th>Codes</th>${[...ps,'Samen'].map(p=>`<th>${p}</th>`).join('')}</tr></thead><tbody>${lens.map(([L,rs])=>`<tr><td>${L} ${L===1?'letter':'letters'}</td><td>${rs.length}</td>${[...ps,'Samen'].map(p=>{const k=count(rs,p);return `<td class="heat" style="--c:${COLOR(p)};--o:${(k/rs.length*.55).toFixed(2)}"><span>${Math.round(k/rs.length*100)}%</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const letters=d3.groups(rows,r=>r.code[0]).sort((a,b)=>a[0].localeCompare(b[0]));const maxL=Math.max(...letters.map(l=>l[1].length));
+  const letHTML=`<div class="letters">${letters.map(([L,rs])=>{const k=count(rs,'Samen');return `<div class="lt" title="${L}: ${k} van ${rs.length} gespot"><div class="col" style="height:${20+70*rs.length/maxL}px"><i style="height:${k/rs.length*100}%"></i></div><b>${L}</b><span>${k}/${rs.length}</span></div>`}).join('')}</div>`;
+  return `<div class="grid2">
+    <section class="panel"><div class="ph"><h3>Wie lijkt op wie?</h3><span class="small">gedeelde codes · overlap</span></div><div class="tscroll">${mat}</div></section>
+    <section class="panel"><div class="ph"><h3>Exclusieve spots</h3></div>${uniqHTML}</section>
+  </div>
+  <div class="grid2">
+    <section class="panel"><div class="ph"><h3>Per beginletter</h3><span class="small">hoogte = aantal codes, vulling = samen gespot</span></div>${letHTML}</section>
+    <section class="panel"><div class="ph"><h3>Hoeveel mensen per code</h3></div>${distHTML}<h3 style="margin:18px 0 8px">Per codelengte</h3>${lenHTML}</section>
+  </div>`;
+}
+
+/* ---------- export ---------- */
+function exportPanel(view,key){
+  const ps=sheetPeople(key);const st=state[view];if(!st.exp)st.exp=ps[0];
+  return `<section class="panel" id="export-${view}"><div class="ph"><h2>Wat mist er nog?</h2><span class="small">exporteer de ontbrekende codes per persoon</span></div>
+   <div class="ctrls"><div class="seg" role="group" aria-label="Persoon voor export">${[...ps,'Niemand'].map(p=>`<button data-exp="${p}" aria-pressed="${st.exp===p}" style="--c:${p==='Niemand'?'var(--muted)':COLOR(p)}"><span class="dot"></span>${p==='Niemand'?'Nog door niemand':p}</button>`).join('')}</div></div>
+   <div id="expbody-${view}"></div></section>`;
+}
+function missingRows(key,who){const ps=sheetPeople(key);return rowsOf(key).filter(r=>who==='Niemand'?nPeople(r,ps)===0:!r.by.includes(who))}
+function csvFor(key,rows){
+  const cols=key==='DE'?[['code','Code'],['oorsprong','Oorsprong'],['regio','Regio'],['bundesland','Bundesland']]:key==='PL'?[['code','Code'],['naam','Naam'],['woj_nl','Woiwodschap'],['woj','Województwo']]:key==='landen'?[['code','Code'],['naam','Land'],['continent','Continent']]:[['code','Code'],['naam','Naam']];
+  const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return '﻿'+[cols.map(c=>c[1]).join(';'),...rows.map(r=>cols.map(c=>q(r[c[0]])).join(';'))].join('\r\n');
+}
+function fillExport(view,key){
+  const st=state[view];const who=st.exp;const rows=missingRows(key,who);const el=document.getElementById('expbody-'+view);
+  const title=who==='Niemand'?'nog door niemand gespot':`mist ${who} nog`;
+  const groups=d3.groups(rows,regionOf).filter(g=>g[0]);
+  el.innerHTML=`<p style="margin:0 0 10px"><b>${rows.length}</b> van ${rowsOf(key).length} codes ${title}.</p>
+   <div class="ctrls"><button class="btn" id="dl-${view}">Download als CSV</button><button class="btn ghost" id="cp-${view}">Kopieer lijst</button><span class="small" id="expmsg-${view}" role="status"></span></div>
+   ${groups.length>1?groups.map(([g,rs])=>`<div class="expgroup"><div class="small" style="font-weight:600;margin:8px 0 4px">${esc(g)} · ${rs.length}</div><div class="chips">${rs.map(r=>`<span class="chip" title="${esc(label(r))}">${esc(r.code)}</span>`).join('')}</div></div>`).join(''):`<div class="chips">${rows.map(r=>`<span class="chip" title="${esc(label(r))}">${esc(r.code)} <span style="opacity:.6">${esc(label(r))}</span></span>`).join('')}</div>`}`;
+  const msg=document.getElementById('expmsg-'+view);
+  const fname=`missend-${SHEETNAME[key].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}-${who.toLowerCase()}.csv`;
+  document.getElementById('dl-'+view).onclick=async()=>{
+    const data=csvFor(key,rows);
+    if(downloadsApi){try{await downloadsApi.save({filename:fname,data:new Blob([data],{type:'text/csv'})});msg.textContent='Bestand aangeboden om op te slaan.'}catch(e){msg.textContent=e&&e.code==='declined'?'Opslaan geannuleerd.':'Downloaden lukte niet hier. Gebruik "Kopieer lijst".'}return}
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);msg.textContent=''}catch(e){msg.textContent='Downloaden lukte niet hier. Gebruik "Kopieer lijst".'}
+  };
+  document.getElementById('cp-'+view).onclick=()=>{
+    const txt=rows.map(r=>`${r.code}\t${label(r)}${regionOf(r)?'\t'+regionOf(r):''}`).join('\n');
+    navigator.clipboard.writeText(txt).then(()=>{msg.textContent=`${rows.length} codes gekopieerd.`}).catch(()=>{msg.textContent='Kopiëren lukte niet; selecteer de codes hieronder handmatig.'});
+  };
+}
+
+/* ---------- country plates ---------- */
+const EU=new Set(['A','B','BG','CZ','D','DK','E','EST','F','FIN','GR','H','HR','I','IRL','L','LT','LV','M','NL','P','PL','RO','S','SK','SLO','GB']);
+const FLAG={ // band backgrounds for non-EU plates with a country band
+  UA:'linear-gradient(#0057b7 50%,#ffd700 50%)',BY:'linear-gradient(#c8313e 66%,#4aa657 66%)',MD:'linear-gradient(90deg,#0046ae 33%,#ffd200 33% 66%,#cc092f 66%)',
+  GE:'#ffffff',AM:'linear-gradient(#d90012 33%,#0033a0 33% 66%,#f2a800 66%)',KZ:'#00afca',KG:'#e8112d',UZ:'linear-gradient(#0099b5 33%,#fff 33% 66%,#1eb53a 66%)',
+  SRB:'#0c4076',MNE:'#1a3fa0',NMK:'#1a3fa0',AL:'#1a3fa0',RKS:'#1a3fa0',TR:'#1a3fa0',N:'#ba0c2f',UK:'#012169',SCO:'#005eb8',RUS:'linear-gradient(#fff 33%,#0039a6 33% 66%,#d52b1e 66%)'
+};
+const PSTYLE={
+  NL:{bg:'#f7c600'},L:{bg:'#f7c600'},GB:{bg:'#f7c600'},UK:{bg:'#f7c600'},SCO:{bg:'#f7c600'},
+  B:{fg:'#b0141d'},FL:{bg:'#111',fg:'#fff',border:'#fff'},MC:{fg:'#1a3fa0'},RSM:{fg:'#1a3fa0'},AND:{fg:'#1a3fa0'},IS:{fg:'#1a3fa0'},
+  V:{fg:'#111'},OM:{bg:'#fff'},CH:{},BIH:{},MA:{}
+};
+const SAMPLE={A:'W 12345 X',B:'1-ABC-234',BG:'CA 1234 AB',CH:'ZH 123456',CZ:'1A2 3456',D:'B·AB 1234',DK:'AB 12 345',E:'1234 BCD',EST:'123 ABC',F:'AB-123-CD',FIN:'ABC-123',GR:'IKA-1234',H:'AA BB-123',HR:'ZG 123-AB',I:'AB 123CD',IRL:'231-D-1234',L:'AB 1234',LT:'ABC 123',LV:'AB-1234',M:'ABC 123',N:'AB 12345',NL:'12-ABC-3',P:'12-AB-34',PL:'WX 12345',RO:'B 123 ABC',S:'ABC 12A',SK:'BA-123AB',SLO:'LJ 12-34A',SRB:'BG 123-AB',TR:'34 ABC 123',UA:'AA 1234 BB',UK:'AB12 CDE',GB:'AB51 CDE',SCO:'SA12 BCD',AL:'AA 123 BB',BY:'1234 AB-7',GE:'AB-123-CD',KG:'01 123 ABC',MD:'ABC 123',MNE:'PG AB123',OM:'1234 AB',RSM:'A1234',UZ:'01 A 123 BC',AND:'A1234',IS:'AB 123',MC:'A123',RKS:'01-123-AB',RUS:'A 123 BC 77',V:'SCV 123',AM:'12 AB 345',BIH:'A12-B-345',NMK:'SK 1234 AB',KZ:'123 ABC 02',MA:'12345 | ب | 6',FL:'FL 12345'};
+function euStars(){let s='';for(let i=0;i<12;i++){const a=i/12*2*Math.PI;s+=`<circle cx="${(10+7*Math.sin(a)).toFixed(2)}" cy="${(10-7*Math.cos(a)).toFixed(2)}" r="1.25" fill="#ffcc00"/>`}return `<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true">${s}</svg>`}
+function countryPlate(r,ps){
+  const st=PSTYLE[r.code]||{};const bg=st.bg||'#fdfdfb',fg=st.fg||'#111',bd=st.border||'#1b1b1b';
+  let band='',right='';
+  if(EU.has(r.code)) band=`<span class="cp-band" style="background:#1a3fa0">${euStars()}<b>${esc(r.code)}</b></span>`;
+  else if(r.code==='RUS') right=`<span class="cp-rus"><b>77</b><span><i style="background:${FLAG.RUS}"></i>RUS</span></span>`;
+  else if(FLAG[r.code]) band=`<span class="cp-band" style="background:${FLAG[r.code]}"><b style="${['GE','UZ'].includes(r.code)?'color:#111;text-shadow:none':''}">${esc(r.code)}</b></span>`;
+  if(r.code==='I') right=`<span class="cp-band cp-right" style="background:#1a3fa0"></span>`;
+  const sample=r.code==='RUS'?'A 123 BC':SAMPLE[r.code]||r.code;
+  const stickers=ps.filter(p=>r.by.includes(p)).map(p=>`<i style="background:${COLOR(p)}" title="${p}"></i>`).join('');
+  const seen=ps.some(p=>r.by.includes(p))||r.by.includes('Teamwork');
+  return `<div class="cp-card ${seen?'':'no'}" data-code="${esc(r.code)}">
+    <div class="cp" style="background:${bg};color:${fg};border-color:${bd}">${band}<span class="cp-txt">${esc(sample)}</span>${right}${stickers?`<span class="cp-stick">${stickers}</span>`:''}</div>
+    <div class="cp-meta"><span class="cp-name"><b>${esc(r.code)}</b> ${esc(r.naam)}</span>
+    <span class="cp-who">${ps.map(p=>`<span class="pill ${r.by.includes(p)?'on':''}" style="--c:${COLOR(p)}">${p}</span>`).join('')}</span></div></div>`;
+}
+
+/* ---------- code browser ---------- */
+function codeBrowser(view,key){
+  const ps=sheetPeople(key);const st=state[view];
+  return `<section class="panel"><div class="ph"><h2>Alle codes</h2><span class="small" id="cbcount-${view}"></span></div>
+  <div class="ctrls">
+    <input type="search" id="q-${view}" placeholder="Zoek code, plaats of regio" value="${esc(st.q||'')}" aria-label="Zoeken">
+    <select id="who-${view}" aria-label="Persoon"><option value="">Iedereen</option>${[...mapPeople(key),'Teamwork'].map(p=>`<option ${st.who===p?'selected':''}>${p}</option>`).join('')}</select>
+    <select id="stat-${view}" aria-label="Status"><option value="all">Alles</option><option value="yes">Gespot</option><option value="no">Nog niet gespot</option><option value="one">Door precies één persoon</option></select>
+  </div><div class="plates" id="plates-${view}"></div></section>`;
+}
+function fillPlates(view,key){
+  const ps=sheetPeople(key);const st=state[view];const el=document.getElementById('plates-'+view);if(!el)return;
+  const all=rowsOf(key);const q=(st.q||'').toLowerCase();const who=st.who||'';const s=st.stat||'all';
+  const seenF=r=>who?r.by.includes(who):nPeople(r,ps)>0||r.by.includes('Teamwork');
+  const rows=all.filter(r=>{
+    const txt=(r.code+' '+label(r)+' '+(r.regio||'')+' '+regionOf(r)).toLowerCase();
+    if(q&&!txt.includes(q))return false;const seen=seenF(r);
+    if(s==='yes'&&!seen)return false; if(s==='no'&&seen)return false; if(s==='one'&&nPeople(r,ps)!==1)return false;
+    return true});
+  document.getElementById('cbcount-'+view).textContent=`${rows.length} van ${all.length}`;
+  const dotPs=mapPeople(key);
+  if(key==='landen'){el.className='cpgrid';el.innerHTML=rows.map(r=>countryPlate(r,dotPs)).join('')||'<span class="small">Geen codes gevonden.</span>';el.onmousemove=null;el.onmouseleave=null;return}
+  el.innerHTML=rows.map(r=>`<span class="plate ${seenF(r)?'':'no'}" data-i="${all.indexOf(r)}"><span class="b"></span><span class="c">${esc(r.code)}</span><span class="d">${dotPs.filter(p=>r.by.includes(p)).map(p=>`<i style="--c:${COLOR(p)}"></i>`).join('')}</span></span>`).join('')||'<span class="small">Geen codes gevonden.</span>';
+  el.onmousemove=e=>{const t=e.target.closest('.plate');if(!t)return hideTip();const r=all[+t.dataset.i];
+    showTip(e,`<b>${esc(r.code)}</b> · ${esc(label(r))}${r.regio?`<div style="opacity:.8">${esc(r.regio)}</div>`:''}${regionOf(r)?`<div style="opacity:.8">${esc(regionOf(r))}</div>`:''}<div style="margin-top:4px">${whoDots(r.by,[...dotPs,'Teamwork'])}</div>`)};
+  el.onmouseleave=hideTip;
+}
+function wireBrowser(view,key){
+  const st=state[view];
+  const q=document.getElementById('q-'+view),w=document.getElementById('who-'+view),s=document.getElementById('stat-'+view);
+  s.value=st.stat||'all';
+  q.oninput=()=>{st.q=q.value;fillPlates(view,key)};
+  w.onchange=()=>{st.who=w.value;fillPlates(view,key)};
+  s.onchange=()=>{st.stat=s.value;fillPlates(view,key)};
+  fillPlates(view,key);
+}
+
+/* ---------- views ---------- */
+function viewOverzicht(){
+  const allRows=LISTS.flatMap(k=>rowsOf(k));
+  const samen=LISTS.reduce((a,k)=>a+count(rowsOf(k),'Samen'),0);
+  const cards=LISTS.map(k=>{const v=VIEWS.find(x=>x.sheet===k);const n=rowsOf(k).length;const c=count(rowsOf(k),'Samen');
+    return `<section class="panel"><div class="ph"><h2><a href="#${v.id}" class="hlink">${SHEETNAME[k]}</a></h2><span class="small">${n} codes · samen ${pct(c/n)}</span></div>${personBars(k)}</section>`}).join('');
+  // cross-list facts
+  const X=[];const add=(c,k,t)=>X.push({c,k,t});
+  const sa=['PL','RO','BG','landen','DE'];const wins={Soof:0,Arnoud:0};sa.forEach(k=>{const s=count(rowsOf(k),'Soof'),a=count(rowsOf(k),'Arnoud');if(s>a)wins.Soof++;else if(a>s)wins.Arnoud++});
+  add('var(--soof)',`Soof ${wins.Soof} – ${wins.Arnoud} Arnoud`,'onderling duel: in hoeveel van de 5 lijsten wie voorstaat');
+  const sn=['landen','DE'];const sw={Sarah:0,Nicole:0};sn.forEach(k=>{const s=count(rowsOf(k),'Sarah'),n=count(rowsOf(k),'Nicole');if(s>n)sw.Sarah++;else if(n>s)sw.Nicole++});
+  add('var(--sarah)',`Sarah ${sw.Sarah} – ${sw.Nicole} Nicole`,'onderling duel in landen en Duitsland');
+  const bestPct=LISTS.flatMap(k=>sheetPeople(k).map(p=>({k,p,v:count(rowsOf(k),p)/rowsOf(k).length}))).sort((a,b)=>b.v-a.v)[0];
+  add(COLOR(bestPct.p),`${bestPct.p} · ${pct(bestPct.v)}`,`hoogste score op één lijst (${SHEETNAME[bestPct.k]})`);
+  const compl=LISTS.map(k=>[k,count(rowsOf(k),'Samen')/rowsOf(k).length]).sort((a,b)=>b[1]-a[1]);
+  add('var(--samen)',SHEETNAME[compl[0][0]],`meest complete lijst als team: ${fmtP(compl[0][1])}`);
+  add('var(--muted)',SHEETNAME[compl[compl.length-1][0]],`meeste werk te doen: pas ${fmtP(compl[compl.length-1][1])}`);
+  const todo=allRows.length-samen;add('var(--muted)',cn(todo),'staan nog open over alle lijsten samen');
+  return `<section><h1>Wie spot wat?</h1><p class="lede">${allRows.length} codes in ${LISTS.length} lijsten, samen ${samen} gespot (${fmtP(samen/allRows.length)}). Sarah en Nicole doen mee met landen en Duitsland; Soof en Arnoud met alles.</p></section>
+  <section class="panel"><h2 style="margin-bottom:12px">Weetjes</h2>${factsHTML(X)}</section>
+  <div class="cards">${cards}</div>
+  ${LISTS.map(k=>`<section class="panel"><div class="ph"><h2>Weetjes · ${SHEETNAME[k]}</h2><a href="#${VIEWS.find(v=>v.sheet===k).id}" class="small">naar ${SHEETNAME[k]} →</a></div>${factsHTML(factsFor(k))}</section>`).join('')}`;
+}
+
+function countryView(v){
+  const key=v.sheet;const st=mapState(v.id,key);const rows=rowsOf(key);
+  let intro='',regionPanel='';
+  if(key==='landen'){intro=`${rows.length} landcodes, van Albanië tot Fakelandië. Alec staat er als gast bij met een eigen lijst.`;regionPanel=`<section class="panel"><div class="ph"><h3>Per continent</h3></div>${regionTable(key,'continent','Continent')}</section>`}
+  if(key==='DE'){intro=`${rows.length} Kreis-codes, inclusief oude kentekens die sinds de Kennzeichenliberalisierung weer mogen. Plus ${rowsOf('DE_letters').length} losse letters in een aparte lijst.`;st.layer=st.layer||'kreise';
+    regionPanel=`<section class="panel"><div class="ph"><h3>Per Bundesland</h3><span class="small">klik op een kolomkop om te sorteren</span></div>${regionTable(key,'bundesland','Bundesland')}</section>`}
+  if(key==='PL'){intro=`${rows.length} powiat-codes in 16 woiwodschappen. Alleen Soof en Arnoud houden Polen bij.`;regionPanel=`<section class="panel"><div class="ph"><h3>Per woiwodschap</h3></div>${regionTable(key,'woj_nl','Woiwodschap')}</section>`}
+  if(key==='RO'){intro=`${rows.length} judeţe, van Alba tot Vrancea. Eén code per provincie, dus de kaart zegt alles.`}
+  if(key==='BG'){intro=`${rows.length} provinciecodes. Sofia-stad heeft er drie: C, CA en CB.`}
+  const chartPanel=`<section class="panel"><div class="ph"><h3>Per persoon</h3></div>${personBars(key)}</section>`;
+  const layerBtns=key==='DE'?`<div class="seg" role="group" aria-label="Kaartlaag"><button data-layer="kreise" aria-pressed="${st.layer==='kreise'}">Kreise</button><button data-layer="laender" aria-pressed="${st.layer==='laender'}">Bundesländer</button></div>`:'';
+  const lettersPanel=key==='DE'?`<section class="panel"><div class="ph"><h3>Losse letters</h3><span class="small">aparte lijst met de ${rowsOf('DE_letters').length} codes van één letter</span></div>${personBars('DE_letters',{showTeam:false})}<div class="plates" style="margin-top:12px">${rowsOf('DE_letters').map(r=>`<span class="plate ${nPeople(r,PEOPLE)?'':'no'}" title="${esc(r.code)} · ${esc(r.oorsprong)} · ${PEOPLE.filter(p=>r.by.includes(p)).join(', ')||'niemand'}"><span class="b"></span><span class="c">${esc(r.code)}</span><span class="d">${PEOPLE.filter(p=>r.by.includes(p)).map(p=>`<i style="--c:${COLOR(p)}"></i>`).join('')}</span></span>`).join('')}</div></section>`:'';
+  return `<section><h1>${v.label}</h1><p class="lede">${intro}</p></section>
+  ${tiles(key)}
+  <div class="grid2">
+    <section class="panel"><div class="ph"><h2>Kaart</h2>${layerBtns}</div>${personToggles(v.id,key)}<div class="map" id="map-${v.id}"></div><div id="leg-${v.id}"></div></section>
+    <div style="display:grid;gap:20px;align-content:start;min-width:0">${chartPanel}${regionPanel}</div>
+  </div>
+  <section class="panel"><h2 style="margin-bottom:12px">Weetjes</h2>${factsHTML(factsFor(key))}</section>
+  ${exportPanel(v.id,key)}
+  ${lettersPanel}
+  ${nerdPanels(key)}
+  ${codeBrowser(v.id,key)}`;
+}
+
+function renderCountryMap(v){
+  const key=v.sheet,st=state[v.id];const el=document.getElementById('map-'+v.id);
+  const order=[...mapPeople(key),'Teamwork'];const sel=order.filter(p=>st.sel.has(p));const logic=st.logic;
+  let hatch=null,cho=null;
+  if(key==='landen'){
+    const iso2codes={};Object.entries(PLATE2ISO).forEach(([c,i])=>(iso2codes[i]=iso2codes[i]||[]).push(c));
+    const valid=new Set(rowsOf(key).map(r=>r.code));
+    const fc=GEO.world.features.map(f=>({...f,properties:{...f.properties,codes:(iso2codes[f.properties.id]||[]).filter(c=>valid.has(c))}}));
+    drawMap(el,{fc:{type:'FeatureCollection',features:fc.filter(f=>f.properties.codes.length)},ctx:{type:'FeatureCollection',features:fc.filter(f=>!f.properties.codes.length)},key,sel,logic,proj:()=>d3.geoConicConformal().rotate([-25,0]).parallels([40,65]),micro:true});
+  } else if(key==='DE'){
+    if(st.layer==='laender'){cho=f=>rowsOf('DE').filter(r=>r.bundesland===f.properties.id);drawMap(el,{fc:GEO.de_l,key,sel,logic,choropleth:cho})}
+    else{drawMap(el,{fc:GEO.de_k,key,sel,logic});hatch='geen eigen code in de lijst'}
+  } else if(key==='PL'){cho=f=>rowsOf('PL').filter(r=>r.woj===f.properties.id);drawMap(el,{fc:GEO.pl,key,sel,logic,choropleth:cho})}
+  else if(key==='RO'){drawMap(el,{fc:GEO.ro,key,sel,logic})}
+  else if(key==='BG'){drawMap(el,{fc:GEO.bg,key,sel,logic})}
+  document.getElementById('leg-'+v.id).innerHTML=legendHTML(sel,logic,!!cho,hatch)
+    +(key==='DE'&&st.layer==='kreise'?'<p class="note">Kreise volgen de grenzen van vóór de herindelingen van 2007–2011, zodat oude kentekens (zoals ANA, AU of DBR) precies op hun eigen gebied passen. Ga er met de muis overheen voor de codes.</p>':'')
+    +(key==='landen'?'<p class="note">Kleine landen staan als stip op de kaart. SCO (Schotland), GB en UK delen het Verenigd Koninkrijk.</p>':'');
+}
+function afterCountry(v){
+  const st=state[v.id];
+  renderCountryMap(v);
+  document.querySelectorAll('#main [data-person]').forEach(b=>b.onclick=()=>{const p=b.dataset.person;st.sel.has(p)?st.sel.delete(p):st.sel.add(p);b.setAttribute('aria-pressed',st.sel.has(p));renderCountryMap(v)});
+  document.querySelectorAll('#main [data-logic]').forEach(b=>b.onclick=()=>{st.logic=b.dataset.logic;document.querySelectorAll('#main [data-logic]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCountryMap(v)});
+  document.querySelectorAll('#main [data-layer]').forEach(b=>b.onclick=()=>{st.layer=b.dataset.layer;document.querySelectorAll('#main [data-layer]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCountryMap(v)});
+  document.querySelectorAll('#main [data-exp]').forEach(b=>b.onclick=()=>{st.exp=b.dataset.exp;document.querySelectorAll('#main [data-exp]').forEach(x=>x.setAttribute('aria-pressed',x===b));fillExport(v.id,v.sheet)});
+  fillExport(v.id,v.sheet);
+  wireTables();
+  wireBrowser(v.id,v.sheet);
+}
+function wireTables(){
+  document.querySelectorAll('#main table.rt th[data-s]').forEach(th=>th.onclick=()=>{
+    const t=th.closest('table');const key=t.dataset.key;const st=state['tbl_'+key];const s=th.dataset.s;
+    if(st.sort===s)st.desc=!st.desc;else{st.sort=s;st.desc=s!=='g'}
+    t.closest('.tscroll').outerHTML=regionTable(key,t.dataset.gk,t.dataset.label);wireTables()});
+}
+
+/* ---------- router ---------- */
+function render(){
+  const id=(location.hash||'#overzicht').slice(1);const v=VIEWS.find(x=>x.id===id)||VIEWS[0];
+  document.getElementById('nav').innerHTML=VIEWS.map(x=>`<a href="#${x.id}" ${x===v?'aria-current="page"':''}>${x.label}</a>`).join('');
+  const main=document.getElementById('main');hideTip();
+  if(v.id==='overzicht'){main.innerHTML=viewOverzicht()}
+  else{main.innerHTML=countryView(v);afterCountry(v)}
+  try{localStorage.setItem('kl-view',v.id)}catch(e){}
+}
+addEventListener('hashchange',()=>{if(DATA){render();scrollTo(0,0)}});
+function b64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function decryptData(pw){
+  const e=await (await fetch('data.enc.json')).json();
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function start(d,g){
+  DATA=d;GEO=g;
+  Object.values(GEO).forEach(fc=>fc.features.forEach(f=>{if(d3.geoArea(f)>2*Math.PI){const gm=f.geometry;const rv=poly=>poly.forEach(r=>r.reverse());if(gm.type==='Polygon')rv(gm.coordinates);else if(gm.type==='MultiPolygon')gm.coordinates.forEach(rv)}}));
+  const alec=new Map(DATA.alec.map(a=>[a.code,a]));
+  DATA.sheets.landen.rows.forEach(r=>{const a=alec.get(r.code);if(a){r.alecTracked=true;if(a.gezien)r.by.push('Alec')}});
+  document.getElementById('nav').hidden=false;document.getElementById('logout').hidden=false;
+  if(!location.hash){try{const s=localStorage.getItem('kl-view');if(s&&VIEWS.some(v=>v.id===s))history.replaceState(null,'','#'+s)}catch(e){}}
+  render();
+}
+let geoP=null;
+async function tryLogin(pw,quiet){
+  geoP=geoP||fetch('geo.json').then(r=>r.json());
+  try{const [d,g]=await Promise.all([decryptData(pw),geoP]);try{localStorage.setItem('kl-pw',pw)}catch(e){}start(d,g);return true}
+  catch(e){if(!quiet){const m=document.getElementById('loginmsg');if(m)m.textContent=e&&e.name==='OperationError'?'Dat is niet wat Nicole eet. Probeer het nog eens.':'Inloggen lukte niet ('+e.message+'). Ververs de pagina.'}return false}
+}
+function showLogin(){
+  document.getElementById('nav').hidden=true;document.getElementById('logout').hidden=true;
+  document.getElementById('main').innerHTML=`<section class="login panel"><span class="logo" aria-hidden="true"><span class="band"><i></i>EU</span><span class="txt">INLOGGEN</span></span>
+   <form id="loginform"><label for="pw">Wat eet Nicole elke dag?</label><span class="small">Begin met een hoofdletter.</span>
+   <input type="password" id="pw" autocomplete="current-password" required><button class="btn" type="submit">Inloggen</button><span class="small" id="loginmsg" role="status"></span></form></section>`;
+  const f=document.getElementById('loginform');
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;document.getElementById('loginmsg').textContent='Even controleren…';await tryLogin(document.getElementById('pw').value.trim());b.disabled=false};
+  document.getElementById('pw').focus();
+}
+document.getElementById('logout').onclick=()=>{try{localStorage.removeItem('kl-pw')}catch(e){}location.hash='';showLogin()};
+(async()=>{let pw=null;try{pw=localStorage.getItem('kl-pw')}catch(e){}
+  if(!(pw&&await tryLogin(pw,true)))showLogin()})();
+</script>
