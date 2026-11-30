@@ -118,7 +118,7 @@ input[type=search]{min-width:0;flex:1 1 180px;max-width:280px}
 .letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:4px;align-items:end}
 .lt{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
 .lt .col{width:100%;height:90px;background:var(--empty);border-radius:3px;position:relative;overflow:hidden}
-.lt .col i{position:absolute;left:0;right:0;bottom:0;background:var(--samen)}
+.lt .col i{position:absolute;left:0;right:0;bottom:0;background:var(--samen);transition:height .25s}
 .lt b{font:700 14px/1 var(--f-display);color:var(--fg)}
 .small{font-size:12px;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -438,15 +438,40 @@ function nerdPanels(key){
   const lens=d3.groups(rows,r=>[...r.code].length).sort((a,b)=>a[0]-b[0]);
   const lenHTML=`<div class="tscroll"><table><thead><tr><th>Lengte</th><th>Codes</th>${[...ps,'Samen'].map(p=>`<th>${p}</th>`).join('')}</tr></thead><tbody>${lens.map(([L,rs])=>`<tr><td>${L} ${L===1?'letter':'letters'}</td><td>${rs.length}</td>${[...ps,'Samen'].map(p=>{const k=count(rs,p);return `<td class="heat" style="--c:${COLOR(p)};--o:${(k/rs.length*.55).toFixed(2)}"><span>${Math.round(k/rs.length*100)}%</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
   const letters=d3.groups(rows,r=>r.code[0]).sort((a,b)=>a[0].localeCompare(b[0]));const maxL=Math.max(...letters.map(l=>l[1].length));
-  const letHTML=`<div class="letters">${letters.map(([L,rs])=>{const k=count(rs,'Samen');return `<div class="lt" title="${L}: ${k} van ${rs.length} gespot"><div class="col" style="height:${20+70*rs.length/maxL}px"><i style="height:${k/rs.length*100}%"></i></div><b>${L}</b><span>${k}/${rs.length}</span></div>`}).join('')}</div>`;
+  const letHTML=letterToggles(key)+`<div id="letters-box"></div>`;
   return `<div class="grid2">
     <section class="panel"><div class="ph"><h3>Wie lijkt op wie?</h3><span class="small">gedeelde codes · overlap</span></div><div class="tscroll">${mat}</div></section>
     <section class="panel"><div class="ph"><h3>Exclusieve spots</h3></div>${uniqHTML}</section>
   </div>
   <div class="grid2">
-    <section class="panel"><div class="ph"><h3>Per beginletter</h3><span class="small">hoogte = aantal codes, vulling = samen gespot</span></div>${letHTML}</section>
+    <section class="panel"><div class="ph"><h3>Per beginletter</h3><span class="small">hoogte = aantal codes, vulling = gespot door de aangevinkten</span></div>${letHTML}</section>
     <section class="panel"><div class="ph"><h3>Hoeveel mensen per code</h3></div>${distHTML}<h3 style="margin:18px 0 8px">Per codelengte</h3>${lenHTML}</section>
   </div>`;
+}
+
+
+/* ---------- letters chart with person toggles ---------- */
+function letterState(key){return state['let_'+key]||(state['let_'+key]={sel:new Set(sheetPeople(key)),logic:'any'})}
+function letterToggles(key){
+  const st=letterState(key);const opts=[...mapPeople(key),'Teamwork'];
+  return `<div class="ctrls"><div class="seg" role="group" aria-label="Personen in de grafiek">${opts.map(m=>`<button data-lperson="${m}" aria-pressed="${st.sel.has(m)}" style="--c:${COLOR(m)}"><span class="dot"></span>${m}</button>`).join('')}</div>
+  <div class="seg" role="group" aria-label="Combineren"><button data-llogic="any" aria-pressed="${st.logic==='any'}">Wie dan ook</button><button data-llogic="all" aria-pressed="${st.logic==='all'}">Allemaal</button></div></div>`;
+}
+function drawLetters(key){
+  const box=document.getElementById('letters-box');if(!box)return;
+  const st=letterState(key);const order=[...mapPeople(key),'Teamwork'];const sel=order.filter(p=>st.sel.has(p));
+  if(!sel.length){box.innerHTML='<p class="small">Vink minstens één persoon aan.</p>';return}
+  const col=sel.length===1?COLOR(sel[0]):'var(--samen)';
+  const rows=rowsOf(key);const letters=d3.groups(rows,r=>r.code[0]).sort((a,b)=>a[0].localeCompare(b[0]));const maxL=Math.max(...letters.map(l=>l[1].length));
+  box.innerHTML=`<div class="letters">${letters.map(([L,rs])=>{const k=rs.filter(r=>rowOk(r,sel,st.logic)).length;
+    const per=sel.map(p=>`${p} ${rs.filter(r=>r.by.includes(p)).length}`).join(', ');
+    return `<div class="lt" title="${L}: ${k} van ${rs.length} (${per})"><div class="col" style="height:${20+70*rs.length/maxL}px"><i style="height:${k/rs.length*100}%;background:${col}"></i></div><b>${L}</b><span>${k}/${rs.length}</span></div>`}).join('')}</div>`;
+}
+function wireLetters(key){
+  const st=letterState(key);
+  document.querySelectorAll('#main [data-lperson]').forEach(b=>b.onclick=()=>{const p=b.dataset.lperson;st.sel.has(p)?st.sel.delete(p):st.sel.add(p);b.setAttribute('aria-pressed',st.sel.has(p));drawLetters(key)});
+  document.querySelectorAll('#main [data-llogic]').forEach(b=>b.onclick=()=>{st.logic=b.dataset.llogic;document.querySelectorAll('#main [data-llogic]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLetters(key)});
+  drawLetters(key);
 }
 
 /* ---------- export ---------- */
@@ -627,6 +652,7 @@ function afterCountry(v){
   document.querySelectorAll('#main [data-exp]').forEach(b=>b.onclick=()=>{st.exp=b.dataset.exp;document.querySelectorAll('#main [data-exp]').forEach(x=>x.setAttribute('aria-pressed',x===b));fillExport(v.id,v.sheet)});
   fillExport(v.id,v.sheet);
   wireTables();
+  wireLetters(v.sheet);
   wireBrowser(v.id,v.sheet);
 }
 function wireTables(){
