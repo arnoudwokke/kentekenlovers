@@ -1,0 +1,41 @@
+name: Pebble-data bijwerken
+
+# Maakt elke 10 minuten een versleutelde kopie van de sheet voor de Pebble-app (branch `data`).
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pebble-data
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install cryptography
+      - name: Sheet ophalen en versleutelen
+        env:
+          KL_WACHTWOORD: ${{ secrets.KL_WACHTWOORD }}
+        run: python3 tools/pebblesync.py data.enc.json uit/pebble.json
+      - name: Naar branch data zetten als er iets veranderd is
+        run: |
+          [ -f uit/pebble.json ] || { echo "Geen geheim KL_WACHTWOORD ingesteld."; exit 0; }
+          new=$(python3 -c "import json;print(json.load(open('uit/pebble.json'))['h'])")
+          old=$(curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/data/pebble.json?t=$(date +%s)" | python3 -c "import json,sys;print(json.load(sys.stdin)['h'])" 2>/dev/null || true)
+          if [ "$new" = "$old" ]; then echo "Geen wijzigingen."; exit 0; fi
+          cd uit
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pebble.json
+          git commit -qm "Pebble-data $(date -u +%FT%TZ)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data

@@ -34,6 +34,7 @@ label{display:block;font-weight:600;margin:0 0 6px}input,select{width:100%;font:
 <div class="card" id="todocard" hidden><label>Nog af te vinken op het horloge</label><ul id="todo"></ul><button class="link" id="clear" type="button">Lijstje leegmaken</button></div>
 <button class="go" id="save" type="button">Opslaan</button>
 <div class="msg" id="msg" role="status"></div>
+<p class="small" id="stand" style="margin-top:12px"></p>
 </main>
 <script>
 const PEOPLE=['Soof','Arnoud','Sarah','Nicole'];const NAME={landen:'Landen',DE:'Duitsland',PL:'Polen',RO:'Roemenië',BG:'Bulgarije'};
@@ -43,6 +44,7 @@ const W=document.getElementById('who');
 function drawWho(){W.innerHTML=PEOPLE.map(p=>`<button type="button" aria-pressed="${p===who}">${p}</button>`).join('');W.querySelectorAll('button').forEach(b=>b.onclick=()=>{who=b.textContent;drawWho()})}
 drawWho();document.getElementById('scope').value=init.scope||'';
 if(init.ok)document.getElementById('pwok').hidden=false;
+if(init.t)document.getElementById('stand').textContent='Het horloge heeft de sheet van '+new Date(init.t).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'. Druk op Opslaan om hem nu op te halen.';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 if(init.todo&&init.todo.length){document.getElementById('todocard').hidden=false;
   document.getElementById('todo').innerHTML=init.todo.map(x=>`<li><b>${esc(x.code)}</b> ${esc(x.naam)} · ${NAME[x.k]||''} · ${esc(x.who)}</li>`).join('');
@@ -54,14 +56,38 @@ async function decrypt(pw){
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct))));
 }
+async function pebbleKey(pw){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('kentekenlovers-pebble'),iterations:200000,hash:'SHA-256'},base,256);
+  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}
+  if(f!==''||row.length){row.push(f);out.push(row)}return out}
+const SHEETS=[['landen','Landen','Land',['Kentekencode']],['DE','DE','Letter op kenteken',['Oorsprong naam','Oorsprong Naam']],['PL','PL','Letter op kenteken',['Oorsprong Naam']],['RO','RO','Letter op kenteken',['Oorsprong Naam']],['BG','BG','Letter op kenteken',['Oorsprong Naam']]];
+function compactCSV(text,codeCol,labels){const rows=parseCSV(text);const hi=rows.findIndex(r=>r.some(c=>c.trim()==='Teamwork'));if(hi<0)throw new Error('kopregel niet gevonden');
+  const H=rows[hi].map(c=>c.trim());const ci=H.indexOf(codeCol);const ps=PEOPLE.filter(p=>H.includes(p));const li=labels.map(c=>H.indexOf(c)).filter(i=>i>=0);
+  const out=[];for(const r of rows.slice(hi+1)){const cell=i=>(r[i]||'').trim();const code=cell(ci);if(!code)continue;
+    const label=(li.map(cell).find(Boolean)||'').replace(/\t/g,' ');const m=ps.reduce((a,p,n)=>a|(cell(H.indexOf(p)).toUpperCase()==='TRUE'?1<<n:0),0);out.push(code+'\t'+label+'\t'+m)}
+  return {p:ps,r:out.join('\n')}}
+async function liveCompact(live){const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
+  try{const s={};await Promise.all(SHEETS.map(async([k,tab,col,labels])=>{const r=await fetch(live.base+live.gids[tab]+'&t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);s[k]=compactCSV(await r.text(),col,labels)}));
+    return {t:Date.now(),s}}finally{clearTimeout(to)}}
+function snapCompact(d){const s={};for(const [k] of SHEETS){const sh=d.sheets[k];s[k]={p:sh.people,r:sh.rows.map(r=>r.code+'\t'+String(r.naam||r.oorsprong||'').replace(/\t/g,' ')+'\t'+sh.people.reduce((a,p,n)=>a|(r.by.includes(p)?1<<n:0),0)).join('\n')}}
+  return {t:Date.parse('2026-11-30T12:00:00Z'),s}}
 function done(out){const ret=new URLSearchParams(location.search).get('return_to')||'pebblejs://close#';location.href=ret+encodeURIComponent(JSON.stringify(out))}
 document.getElementById('save').onclick=async()=>{
-  const m=document.getElementById('msg');const pw=document.getElementById('pw').value;
+  const m=document.getElementById('msg');let pw=document.getElementById('pw').value;
+  if(!pw){try{pw=localStorage.getItem('kl-pw')||''}catch(e){}}
   const out={who,scope:document.getElementById('scope').value,clearTodo};
   if(!pw&&!init.ok){m.textContent='Vul eerst het antwoord in.';return}
   if(pw){m.className='msg ok';m.textContent='Even controleren…';
-    try{const d=await decrypt(pw);if(!d.live)throw new Error('geen live-instellingen');out.live=d.live}
-    catch(e){m.className='msg';m.textContent=e&&e.name==='OperationError'?'Dat is niet wat Nicole eet. Probeer het nog eens.':'Inloggen lukte niet ('+e.message+').';return}}
+    let d;
+    try{d=await decrypt(pw);try{localStorage.setItem('kl-pw',pw)}catch(e){}}
+    catch(e){m.className='msg';m.textContent=e&&e.name==='OperationError'?'Dat is niet wat Nicole eet. Probeer het nog eens.':'Inloggen lukte niet ('+e.message+').';return}
+    m.textContent='Sheet ophalen…';out.key=await pebbleKey(pw);
+    try{out.data=await liveCompact(d.live)}catch(e){out.data=snapCompact(d)}}
   done(out);
 };
 </script>
