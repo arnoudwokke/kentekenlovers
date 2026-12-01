@@ -21,3 +21,11 @@ De kolomnamen in de sheet (zoals `Letter op kenteken`, `Teamwork`, `Soof`, `Bund
 De data komt uit een PDF-export van de Google Sheet. De scripts in `tools/` lezen de vinkjes uit de PDF (via `pdftotext -bbox` en de pixelkleur van elk vakje) en bouwen `data.json` en `geo.json`. De paden in de scripts wijzen nog naar een tijdelijke werkmap; pas die aan voordat je ze opnieuw draait.
 
 Na het opnieuw bouwen van `data.json`: versleutel hem met `python3 tools/encrypt.py pad/naar/data.json data.enc.json` (het script vraagt het wachtwoord) en commit alleen `data.enc.json`, niet `data.json`.
+
+## Zoeken, afvinklijst en inspreken
+
+Het tabblad Zoeken zoekt een code of plaatsnaam in alle landen tegelijk, per persoon. Gevonden kentekens kun je bewaren in de lijst "Nog af te vinken"; die staat op het apparaat zelf (localStorage) en laat zien wanneer een kenteken inmiddels in de sheet staat. Met de microfoon spreek je een code in: Nederlandse letternamen ("dee dee"), het NATO-alfabet ("delta delta") of een plaatsnaam. In de browser gebruikt dat de Web Speech API (Chrome), in de Android-app de spraakherkenning van Android.
+
+## Android-app
+
+De map `android/` bevat een kleine app die de site in een WebView opent, met eigen spraakherkenning en delen. Bij elke wijziging in `android/` bouwt GitHub Actions een APK en zet die bij de release [`app`](../../releases/tag/app). Download `Kentekenlovers.apk` op je telefoon en sta installeren uit onbekende bron toe. De ondertekensleutel staat bewust in de repo zodat nieuwe versies over de oude heen installeren.

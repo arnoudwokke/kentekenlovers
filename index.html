@@ -158,8 +158,8 @@ input[type=search]{min-width:0;flex:1 1 180px;max-width:280px}
   .logo{height:32px}.logo .txt{font-size:21px;line-height:28px;padding:0 8px}.logo .band{width:20px}
   .tag{display:none}
   #logout{padding:7px 10px;font-size:12px}
-  nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:6px;overflow:visible}
-  nav a{font-size:14px;padding:9px 4px 10px;text-align:center}
+  nav{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:6px;overflow:visible}
+  nav a{font-size:13px;padding:9px 2px 10px;text-align:center;letter-spacing:.02em}
   main{padding-block:16px 48px;gap:16px}
   h1{font-size:30px}
   .panel{padding:14px}
@@ -196,6 +196,26 @@ table.rt td:first-child,table.rt th:first-child{position:sticky;left:0;backgroun
 .src.live i{background:var(--teamwork);box-shadow:0 0 0 3px color-mix(in srgb,var(--teamwork) 25%,transparent)}
 .src.old i{background:var(--nicole)}
 @media (max-width:600px){.src{font-size:11px;padding:5px 8px}}
+.searchrow{display:flex;gap:10px;align-items:stretch}
+.searchrow input{flex:1;min-width:0;max-width:none;font:700 28px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;padding:12px 14px;border:2px solid var(--fg);border-radius:8px;background:var(--surface);color:var(--fg)}
+.searchrow input::placeholder{text-transform:none;letter-spacing:0;font:400 16px/1 var(--f-body);color:var(--muted)}
+.mic{flex:none;width:56px;border-radius:8px;border:2px solid var(--fg);background:var(--surface2);color:var(--fg);cursor:pointer;display:grid;place-items:center}
+.mic.on{background:var(--arnoud);border-color:var(--arnoud);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--arnoud) 25%,transparent)}}
+#voicemsg{min-height:1.4em;margin-top:6px}
+.sres{display:grid;gap:14px;margin-top:16px}
+.sr{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start;padding-top:14px;border-top:1px solid var(--line)}
+.sr-body{display:grid;gap:8px;justify-items:start;min-width:0}
+.sr-title{font-size:15px}.sr-title b{font-family:var(--f-mono);font-size:14px}
+.verdict{font:700 20px/1.1 var(--f-display);letter-spacing:.02em}
+.verdict.yes{color:var(--c)}.verdict.no{color:var(--arnoud)}.verdict.na{color:var(--muted);font-size:16px}
+.empty{color:var(--muted);margin:12px 0 0}
+.todo{display:grid;gap:6px}
+.td{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.td-n{min-width:0;overflow-wrap:anywhere}.td-s{font-size:12px;color:var(--muted)}
+.td.done .td-s{color:var(--teamwork);font-weight:600}.td.done b,.td.done .td-n{opacity:.6;text-decoration:line-through}
+.x{border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
+@media (max-width:600px){.sr{grid-template-columns:minmax(0,1fr);gap:10px}.sr .cp{height:56px}.sr .cp-txt{font-size:28px}.sr .cp-band{width:30px}.td{grid-template-columns:auto auto minmax(0,1fr) auto;row-gap:2px}.td-s{grid-column:3}.searchrow input{font-size:24px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -219,6 +239,7 @@ const PEOPLE=['Soof','Arnoud','Sarah','Nicole'];
 const COLOR=p=>`var(--${p.toLowerCase()})`;
 const VIEWS=[
   {id:'overzicht',label:'Overzicht'},
+  {id:'zoeken',label:'Zoeken'},
   {id:'landen',label:'Landen',sheet:'landen'},
   {id:'duitsland',label:'Duitsland',sheet:'DE'},
   {id:'polen',label:'Polen',sheet:'PL'},
@@ -503,6 +524,7 @@ function fillExport(view,key){
   const fname=`missend-${SHEETNAME[key].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}-${who.toLowerCase()}.csv`;
   document.getElementById('dl-'+view).onclick=async()=>{
     const data=csvFor(key,rows);
+    if(window.AndroidFiles){try{AndroidFiles.saveFile(fname,data);msg.textContent='Bestand gedeeld.'}catch(e){msg.textContent='Opslaan lukte niet in de app.'}return}
     if(downloadsApi){try{await downloadsApi.save({filename:fname,data:new Blob([data],{type:'text/csv'})});msg.textContent='Bestand aangeboden om op te slaan.'}catch(e){msg.textContent=e&&e.code==='declined'?'Opslaan geannuleerd.':'Downloaden lukte niet hier. Gebruik "Kopieer lijst".'}return}
     try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);msg.textContent=''}catch(e){msg.textContent='Downloaden lukte niet hier. Gebruik "Kopieer lijst".'}
   };
@@ -540,6 +562,118 @@ function countryPlate(r,ps){
     <div class="cp" style="background:${bg};color:${fg};border-color:${bd}">${band}<span class="cp-txt">${esc(sample)}</span>${right}${stickers?`<span class="cp-stick">${stickers}</span>`:''}</div>
     <div class="cp-meta"><span class="cp-name"><b>${esc(r.code)}</b> ${esc(r.naam)}</span>
     <span class="cp-who">${ps.map(p=>`<span class="pill ${r.by.includes(p)?'on':''}" style="--c:${COLOR(p)}">${p}</span>`).join('')}</span></div></div>`;
+}
+
+/* ---------- search across all lists + to-tick list + voice ---------- */
+const LIST_FLAG={landen:'',DE:'D',PL:'PL',RO:'RO',BG:'BG'};
+const TODO_KEY='kl-todo';
+function loadTodo(){try{return JSON.parse(localStorage.getItem(TODO_KEY)||'[]')}catch(e){return []}}
+function saveTodo(t){try{localStorage.setItem(TODO_KEY,JSON.stringify(t))}catch(e){}}
+function normQ(s){return String(s||'').toUpperCase().replace(/[\s\-·.]/g,'')}
+function searchAll(q){
+  const nq=normQ(q);const tq=String(q||'').trim().toLowerCase();if(!nq)return [];
+  const res=[];
+  for(const k of LISTS){for(const r of rowsOf(k)){
+    const c=normQ(r.code);let score=0;
+    if(c===nq)score=3;else if(nq.length<=3&&c.startsWith(nq))score=2;
+    else if(tq.length>=3&&(label(r)+' '+(r.regio||'')).toLowerCase().includes(tq))score=1;
+    if(score)res.push({k,r,score});
+  }}
+  res.sort((a,b)=>b.score-a.score||LISTS.indexOf(a.k)-LISTS.indexOf(b.k)||a.r.code.localeCompare(b.r.code));
+  return res.slice(0,40);
+}
+function listPlate(k,r){
+  if(k==='landen')return `<div class="sp-plate">${countryPlate(r,mapPeople('landen')).replace(/<div class="cp-meta">[\s\S]*<\/div><\/div>$/,'</div>')}</div>`;
+  const sample={DE:`${r.code}·AB 123`,PL:`${r.code} 12345`,RO:`${r.code} 12 ABC`,BG:`${r.code} 1234 AB`}[k];
+  return `<div class="sp-plate"><div class="cp-card"><div class="cp" style="background:#fdfdfb;color:#111;border-color:#1b1b1b"><span class="cp-band" style="background:#1a3fa0">${euStars()}<b>${LIST_FLAG[k]}</b></span><span class="cp-txt">${esc(sample)}</span></div></div></div>`;
+}
+function viewZoeken(){
+  const st=state.zoeken||(state.zoeken={q:'',who:''});
+  return `<section><h1>Zoeken</h1><p class="lede">Zoek een kenteken in alle landen tegelijk. Typ of spreek de code in (bijvoorbeeld "D D" of "dee dee"), of een plaatsnaam zoals Dresden.</p></section>
+  <section class="panel">
+    <div class="searchrow"><input type="search" id="gq" value="${esc(st.q)}" placeholder="Code of plaats, bv. DD of Dresden" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kenteken zoeken">
+      <button class="mic" id="mic" type="button" aria-label="Kenteken inspreken" title="Kenteken inspreken"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button></div>
+    <div class="small" id="voicemsg" role="status"></div>
+    <div class="ctrls" style="margin-top:12px"><span class="small">Voor wie?</span><div class="seg" role="group" aria-label="Persoon">${['',...PEOPLE].map(p=>`<button data-gwho="${p}" aria-pressed="${st.who===p}" style="--c:${p?COLOR(p):'var(--samen)'}"><span class="dot"></span>${p||'Iedereen'}</button>`).join('')}</div></div>
+    <div id="gres"></div>
+  </section>
+  <section class="panel"><div class="ph"><h2>Nog af te vinken</h2><span class="small">bewaard op dit apparaat</span></div><div id="todo"></div></section>`;
+}
+function fillResults(){
+  const st=state.zoeken;const el=document.getElementById('gres');if(!el)return;
+  if(!normQ(st.q)){el.innerHTML='';return}
+  const res=searchAll(st.q);
+  if(!res.length){el.innerHTML=`<p class="empty">Geen kenteken gevonden voor "${esc(st.q)}".</p>`;return}
+  const todo=loadTodo();
+  el.innerHTML=`<div class="sres">${res.map(({k,r})=>{
+    const ps=sheetPeople(k);const who=st.who;
+    let verdict='';
+    if(who){const tracked=ps.includes(who);const hasIt=r.by.includes(who);
+      verdict=!tracked?`<div class="verdict na">${who} houdt ${SHEETNAME[k]} niet bij</div>`:hasIt?`<div class="verdict yes" style="--c:${COLOR(who)}">✓ ${who} heeft hem al</div>`:`<div class="verdict no">✗ ${who} heeft hem nog niet</div>`;}
+    else{const n=nPeople(r,ps);verdict=n?`<div class="verdict yes" style="--c:var(--samen)">${n} van ${ps.length} hebben hem</div>`:`<div class="verdict no">Nog door niemand gespot</div>`}
+    const saved=todo.some(t=>t.k===k&&t.code===r.code&&t.who===(who||''));
+    const canSave=who?(ps.includes(who)&&!r.by.includes(who)):nPeople(r,ps)<ps.length;
+    return `<div class="sr">${listPlate(k,r)}<div class="sr-body"><div class="sr-title"><span class="chip">${SHEETNAME[k]}</span> <b>${esc(r.code)}</b> ${esc(label(r))}</div>${r.regio||regionOf(r)?`<div class="small">${esc([r.regio,regionOf(r)].filter(Boolean).join(' · '))}</div>`:''}
+      ${verdict}<div class="cp-who">${[...ps,...(k==='landen'&&r.alecTracked?['Alec']:[])].map(p=>`<span class="pill ${r.by.includes(p)?'on':''}" style="--c:${COLOR(p)}">${p}</span>`).join('')}</div>
+      ${canSave?`<button class="btn ${saved?'ghost':''}" data-save="${k}|${esc(r.code)}" ${saved?'disabled':''}>${saved?'Bewaard':'Bewaar om af te vinken'+(who?' voor '+who:'')}</button>`:''}</div></div>`}).join('')}</div>`;
+  el.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const [k,code]=b.dataset.save.split('|');const r=rowsOf(k).find(x=>x.code===code);
+    const t=loadTodo();t.unshift({k,code,naam:label(r),who:st.who||'',at:Date.now()});saveTodo(t);fillResults();fillTodo()});
+}
+function fillTodo(){
+  const el=document.getElementById('todo');if(!el)return;const t=loadTodo();
+  if(!t.length){el.innerHTML='<p class="empty">Nog niets bewaard. Zoek een kenteken en tik op "Bewaar om af te vinken".</p>';return}
+  const done=it=>{const r=rowsOf(it.k)?.find(x=>x.code===it.code);if(!r)return false;return it.who?r.by.includes(it.who):nPeople(r,sheetPeople(it.k))>0};
+  el.innerHTML=`<div class="todo">${t.map((it,i)=>{const d=done(it);return `<div class="td ${d?'done':''}"><span class="chip">${SHEETNAME[it.k]}</span><b class="mono">${esc(it.code)}</b><span class="td-n">${esc(it.naam)}${it.who?` · voor <span style="color:${COLOR(it.who)};font-weight:600">${esc(it.who)}</span>`:''}</span><span class="td-s">${d?'✓ staat in de sheet':new Date(it.at).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</span><button class="x" data-del="${i}" aria-label="Verwijder ${esc(it.code)}">×</button></div>`}).join('')}</div>
+   <div class="ctrls" style="margin-top:12px"><button class="btn ghost" id="todocopy">Kopieer lijst</button>${t.some(done)?'<button class="btn ghost" id="tododone">Verwijder wat al in de sheet staat</button>':''}<span class="small" id="todomsg" role="status"></span></div>`;
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const t=loadTodo();t.splice(+b.dataset.del,1);saveTodo(t);fillTodo();fillResults()});
+  const dd=document.getElementById('tododone');if(dd)dd.onclick=()=>{saveTodo(loadTodo().filter(x=>!done(x)));fillTodo();fillResults()};
+  document.getElementById('todocopy').onclick=()=>{const txt=loadTodo().map(x=>`${SHEETNAME[x.k]}\t${x.code}\t${x.naam}${x.who?'\t'+x.who:''}`).join('\n');
+    const m=document.getElementById('todomsg');if(window.AndroidFiles){try{AndroidFiles.shareText('Nog af te vinken',txt);return}catch(e){}}
+    navigator.clipboard.writeText(txt).then(()=>m.textContent='Gekopieerd.').catch(()=>m.textContent='Kopiëren lukte niet.')};
+}
+/* voice: Dutch letter names, NATO alphabet, or a place name */
+const SPOKEN={a:'A',aa:'A',ah:'A',b:'B',be:'B',bee:'B',c:'C',ce:'C',cee:'C',se:'C',d:'D',de:'D',dee:'D',e:'E',ee:'E',f:'F',ef:'F',eff:'F',g:'G',ge:'G',gee:'G',h:'H',ha:'H',haa:'H',i:'I',ie:'I',j:'J',je:'J',jee:'J',k:'K',ka:'K',kaa:'K',l:'L',el:'L',ell:'L',m:'M',em:'M',n:'N',en:'N',o:'O',oo:'O',p:'P',pe:'P',pee:'P',q:'Q',ku:'Q',kuu:'Q',r:'R',er:'R',err:'R',s:'S',es:'S',ess:'S',t:'T',te:'T',tee:'T',u:'U',uu:'U',v:'V',ve:'V',vee:'V',w:'W',we:'W',wee:'W',x:'X',iks:'X',y:'Y',ij:'Y',ei:'Y',z:'Z',zet:'Z',zed:'Z',
+  alfa:'A',alpha:'A',bravo:'B',charlie:'C',delta:'D',echo:'E',foxtrot:'F',golf:'G',hotel:'H',india:'I',juliet:'J',juliett:'J',kilo:'K',lima:'L',mike:'M',november:'N',oscar:'O',papa:'P',quebec:'Q',romeo:'R',sierra:'S',tango:'T',uniform:'U',victor:'V',whiskey:'W',whisky:'W',xray:'X',yankee:'Y',zulu:'Z'};
+const ALLCODES=()=>new Set(LISTS.flatMap(k=>rowsOf(k).map(r=>normQ(r.code))));
+function spokenToCode(t){
+  let s=String(t).toLowerCase().replace(/griekse\s+(ij|y)/g,'y').replace(/x-ray/g,'xray').replace(/([aou])\s*(umlaut|trema)/g,(m,v)=>({a:'ä',o:'ö',u:'ü'}[v]));
+  const toks=s.split(/[\s,.\-]+/).filter(Boolean);let out='';
+  for(const w of toks){if(SPOKEN[w])out+=SPOKEN[w];else if(/^[a-zäöü]{1,3}$/.test(w)&&toks.length===1)out+=w.toUpperCase();else if(/^[äöü]$/.test(w))out+=w.toUpperCase();else return null}
+  return out||null;
+}
+function pickVoice(alts){
+  const codes=ALLCODES();
+  for(const a of alts){const c=spokenToCode(a);if(c&&codes.has(c))return {q:c,heard:a}}
+  for(const a of alts){const c=spokenToCode(a);if(c)return {q:c,heard:a}}
+  const a=alts[0]||'';const hit=LISTS.some(k=>rowsOf(k).some(r=>label(r).toLowerCase()===a.trim().toLowerCase()));
+  return {q:a.trim(),heard:a,place:hit};
+}
+function applyVoice(alts){
+  const m=document.getElementById('voicemsg');const {q,heard}=pickVoice(alts.filter(Boolean));
+  state.zoeken.q=q;const inp=document.getElementById('gq');if(inp)inp.value=q;
+  if(m)m.textContent=heard?`Gehoord: "${heard}"`:'';fillResults();
+}
+window.onVoiceResult=function(alts){document.getElementById('mic')?.classList.remove('on');if(!alts||!alts.length){const m=document.getElementById('voicemsg');if(m)m.textContent='Niets verstaan. Probeer het nog eens.';return}applyVoice(alts)};
+let recog=null;
+function startVoice(){
+  const m=document.getElementById('voicemsg');const btn=document.getElementById('mic');
+  if(window.AndroidVoice){btn.classList.add('on');m.textContent='Zeg het kenteken…';try{AndroidVoice.start()}catch(e){btn.classList.remove('on');m.textContent='Spraak werkt niet in deze app.'}return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){m.textContent='Inspreken werkt niet in deze browser. Gebruik de microfoon op je toetsenbord, of open de site in Chrome.';return}
+  if(recog){recog.abort();recog=null;btn.classList.remove('on');return}
+  recog=new SR();recog.lang='nl-NL';recog.interimResults=true;recog.maxAlternatives=5;
+  recog.onresult=e=>{const res=e.results[e.results.length-1];const alts=[...res].map(x=>x.transcript);
+    if(res.isFinal){applyVoice(alts)}else{m.textContent=`Gehoord: "${alts[0]}"…`}};
+  recog.onerror=e=>{m.textContent=e.error==='not-allowed'?'Geef de site toestemming voor de microfoon om in te spreken.':e.error==='no-speech'?'Niets gehoord. Probeer het nog eens.':'Inspreken lukte niet ('+e.error+').'};
+  recog.onend=()=>{btn.classList.remove('on');recog=null};
+  btn.classList.add('on');m.textContent='Zeg het kenteken…';recog.start();
+}
+function afterZoeken(){
+  const st=state.zoeken;const inp=document.getElementById('gq');
+  inp.oninput=()=>{st.q=inp.value;fillResults()};
+  document.getElementById('mic').onclick=startVoice;
+  document.querySelectorAll('[data-gwho]').forEach(b=>b.onclick=()=>{st.who=b.dataset.gwho;document.querySelectorAll('[data-gwho]').forEach(x=>x.setAttribute('aria-pressed',x===b));fillResults()});
+  fillResults();fillTodo();
 }
 
 /* ---------- code browser ---------- */
@@ -673,6 +807,7 @@ function render(){
   document.getElementById('nav').innerHTML=VIEWS.map(x=>`<a href="#${x.id}" ${x===v?'aria-current="page"':''}>${x.label}</a>`).join('');
   const main=document.getElementById('main');hideTip();
   if(v.id==='overzicht'){main.innerHTML=viewOverzicht()}
+  else if(v.id==='zoeken'){main.innerHTML=viewZoeken();afterZoeken()}
   else{main.innerHTML=countryView(v);afterCountry(v)}
   try{localStorage.setItem('kl-view',v.id)}catch(e){}
 }
