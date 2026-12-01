@@ -1,0 +1,19 @@
+{
+  "name": "kentekenspotter",
+  "author": "Kentekenlovers",
+  "version": "1.0.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Kentekenspotter",
+    "uuid": "7dd867e3-418c-4e52-9079-c76f1cbb4a40",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": ["basalt", "chalk", "diorite", "emery", "flint", "gabbro"],
+    "capabilities": ["configurable"],
+    "watchapp": { "watchface": false },
+    "messageKeys": ["Query", "Big", "Sub", "Status", "Ready"],
+    "resources": { "media": [] }
+  }
+}

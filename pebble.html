@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kentekenspotter Pebble</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#16181d;--muted:#5d636e;--line:#d9d6cc;--card:#fff;--acc:#1a3fa0;--yel:#f7c600}
+@media (prefers-color-scheme:dark){:root{--bg:#121418;--fg:#eceae4;--muted:#9aa0aa;--line:#2c3038;--card:#1b1e24;--acc:#6d8cff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:480px;margin:0 auto}h1{font-size:24px;margin:4px 0 4px}p{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:0 0 6px}input,select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 1 40%;font:600 16px system-ui;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.go{width:100%;font:700 18px system-ui;padding:14px;border:0;border-radius:12px;background:var(--yel);color:#111;margin-top:4px}
+.msg{color:#c62828;min-height:1.4em;margin-top:8px}.ok{color:var(--muted)}ul{padding-left:20px;margin:6px 0}
+.link{background:none;border:0;color:var(--acc);font:inherit;padding:0;text-decoration:underline}
+</style>
+</head>
+<body>
+<main>
+<h1>Kentekenspotter</h1>
+<p>Instellingen voor de Pebble-app. Het horloge gebruikt de live data uit de sheet.</p>
+<div class="card" id="pwcard">
+  <label for="pw">Wat eet Nicole elke dag? (begin met een hoofdletter)</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <div class="small ok" id="pwok" hidden>Al ingelogd op het horloge. Vul alleen iets in als je opnieuw wilt inloggen.</div>
+</div>
+<div class="card"><label>Wie spot er met dit horloge?</label><div class="seg" id="who"></div></div>
+<div class="card"><label for="scope">Welk land?</label>
+  <select id="scope"><option value="">Alles</option><option value="landen">Landen</option><option value="DE">Duitsland</option><option value="PL">Polen</option><option value="RO">Roemenië</option><option value="BG">Bulgarije</option></select>
+  <div class="small ok" style="margin-top:6px">Bestaat een code in meer landen, dan bewaart het horloge hem pas als je hier een land kiest.</div></div>
+<div class="card" id="todocard" hidden><label>Nog af te vinken op het horloge</label><ul id="todo"></ul><button class="link" id="clear" type="button">Lijstje leegmaken</button></div>
+<button class="go" id="save" type="button">Opslaan</button>
+<div class="msg" id="msg" role="status"></div>
+</main>
+<script>
+const PEOPLE=['Soof','Arnoud','Sarah','Nicole'];const NAME={landen:'Landen',DE:'Duitsland',PL:'Polen',RO:'Roemenië',BG:'Bulgarije'};
+let init={};try{init=JSON.parse(decodeURIComponent(location.hash.slice(1))||'{}')}catch(e){}
+let who=init.who||'Arnoud',clearTodo=false;
+const W=document.getElementById('who');
+function drawWho(){W.innerHTML=PEOPLE.map(p=>`<button type="button" aria-pressed="${p===who}">${p}</button>`).join('');W.querySelectorAll('button').forEach(b=>b.onclick=()=>{who=b.textContent;drawWho()})}
+drawWho();document.getElementById('scope').value=init.scope||'';
+if(init.ok)document.getElementById('pwok').hidden=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+if(init.todo&&init.todo.length){document.getElementById('todocard').hidden=false;
+  document.getElementById('todo').innerHTML=init.todo.map(x=>`<li><b>${esc(x.code)}</b> ${esc(x.naam)} · ${NAME[x.k]||''} · ${esc(x.who)}</li>`).join('');
+  document.getElementById('clear').onclick=()=>{clearTodo=true;document.getElementById('todo').innerHTML='<li>Wordt leeggemaakt bij Opslaan.</li>'}}
+function b64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function decrypt(pw){
+  const e=await (await fetch('data.enc.json',{cache:'no-store'})).json();
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct))));
+}
+function done(out){const ret=new URLSearchParams(location.search).get('return_to')||'pebblejs://close#';location.href=ret+encodeURIComponent(JSON.stringify(out))}
+document.getElementById('save').onclick=async()=>{
+  const m=document.getElementById('msg');const pw=document.getElementById('pw').value;
+  const out={who,scope:document.getElementById('scope').value,clearTodo};
+  if(!pw&&!init.ok){m.textContent='Vul eerst het antwoord in.';return}
+  if(pw){m.className='msg ok';m.textContent='Even controleren…';
+    try{const d=await decrypt(pw);if(!d.live)throw new Error('geen live-instellingen');out.live=d.live}
+    catch(e){m.className='msg';m.textContent=e&&e.name==='OperationError'?'Dat is niet wat Nicole eet. Probeer het nog eens.':'Inloggen lukte niet ('+e.message+').';return}}
+  done(out);
+};
+</script>
+</body>
+</html>

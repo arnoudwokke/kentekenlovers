@@ -29,3 +29,7 @@ Het tabblad Zoeken zoekt een code of plaatsnaam in alle landen tegelijk, per per
 ## Android-app
 
 De map `android/` bevat een kleine app die de site in een WebView opent, met eigen spraakherkenning en delen. Bij elke wijziging in `android/` bouwt GitHub Actions een APK en zet die bij de release [`app`](../../releases/tag/app). Er komen twee apps uit: `Kentekenlovers.apk` (de hele site) en `Kentekenspotter.apk`, die alleen het grote spotscherm opent (`?mode=spot`): kies wie er spot en eventueel het land, typ of roep een kenteken, en een nieuw kenteken gaat automatisch naar "Nog af te vinken". De iconen maak je opnieuw met `python3 tools/makeicons.py`. Download de APK op je telefoon en sta installeren uit onbekende bron toe. De ondertekensleutel staat bewust in de repo zodat nieuwe versies over de oude heen installeren.
+
+## Pebble-app
+
+De map `pebble/` bevat een Pebble-app (Kentekenspotter) voor horloges met microfoon. De app luistert meteen bij het openen, het telefoondeel (`src/pkjs`) haalt de gepubliceerde sheet op en het horloge toont groot of je het kenteken al hebt. Nieuwe kentekens komen op een eigen lijstje op het horloge (onderste knop), los van de lijst in de Android-app. Instellen gaat via `pebble.html`: daar log je in, kies je wie er spot en eventueel een land. GitHub Actions bouwt `Kentekenspotter.pbw` en zet die bij de release `app`.

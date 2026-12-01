@@ -1,0 +1,40 @@
+name: Pebble-app bouwen
+
+on:
+  push:
+    branches: [main]
+    paths: ['pebble/**', '.github/workflows/pebble.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Pebble SDK installeren
+        run: |
+          pip install pebble-tool
+          pebble sdk install latest < /dev/null
+      - name: App bouwen
+        working-directory: pebble
+        run: |
+          pebble build < /dev/null
+          cp build/pebble.pbw ../Kentekenspotter.pbw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kentekenspotter-pbw
+          path: Kentekenspotter.pbw
+      - name: Release bijwerken
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app
+          files: Kentekenspotter.pbw
