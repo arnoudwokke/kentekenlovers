@@ -192,6 +192,7 @@ input[type=search]{min-width:0;flex:1 1 180px;max-width:280px}
 }
 table.rt td:first-child,table.rt th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
 .src{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--f-body);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 10px;cursor:pointer}
+.spot-srcrow{display:flex;justify-content:center;margin:4px 0 8px}.spot-srcrow .src{margin:0}
 .src i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .src.live i{background:var(--teamwork);box-shadow:0 0 0 3px color-mix(in srgb,var(--teamwork) 25%,transparent)}
 .src.old i{background:var(--nicole)}
@@ -739,6 +740,7 @@ function viewSpot(){
     <input id="gq" class="spot-in" type="search" value="${esc(st.q)}" placeholder="Kenteken" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="Kenteken">
     <button class="spot-mic" id="mic" type="button" aria-label="Kenteken inspreken"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
     <div class="small spot-heard" id="voicemsg" role="status"></div>
+    <div class="spot-srcrow"><button type="button" class="src" id="ssrc" hidden></button></div>
     <div id="sout" class="spot-out" aria-live="polite"></div>
     <section class="spot-todo"><div class="ph"><h3>Nog af te vinken</h3><span class="small" id="todocount"></span></div><div id="todo"></div></section>
   </div>`;
@@ -908,6 +910,7 @@ function wireTables(){
 
 /* ---------- router ---------- */
 function render(){
+  if(SPOT&&document.querySelector('.spot')){spotRender(false);fillTodo();spotCount();return}
   if(SPOT){document.body.classList.add('spotmode');const main=document.getElementById('main');main.innerHTML=viewSpot();afterSpot();return}
   const id=(location.hash||'#overzicht').slice(1);const v=VIEWS.find(x=>x.id===id)||VIEWS[0];
   document.getElementById('nav').innerHTML=VIEWS.map(x=>`<a href="#${x.id}" ${x===v?'aria-current="page"':''}>${x.label}</a>`).join('');
@@ -978,10 +981,14 @@ function start(d,g){
 }
 let geoP=null;
 let LIVE=null;
-function setSource(kind,extra){const el=document.getElementById('src');if(!el)return;el.hidden=false;
+let lastLive=0;
+function setSource(kind,extra){if(kind==='live')lastLive=Date.now();const el=document.getElementById('src');if(!el)return;el.hidden=false;
   if(kind==='live'){el.className='src live';el.innerHTML=`<i></i>Live uit de sheet · ${extra}`;el.title='Opnieuw ophalen'}
   else if(kind==='loading'){el.className='src';el.innerHTML='<i></i>Sheet ophalen…';el.title=''}
-  else{el.className='src old';el.innerHTML='<i></i>Opgeslagen versie (30 nov)';el.title=extra?('Sheet niet bereikbaar: '+extra+'. Tik om het opnieuw te proberen.'):''}}
+  else{el.className='src old';el.innerHTML='<i></i>Opgeslagen versie (30 nov)';el.title=extra?('Sheet niet bereikbaar: '+extra+'. Tik om het opnieuw te proberen.'):''}
+  const ss=document.getElementById('ssrc');if(ss){ss.hidden=false;ss.className=el.className;ss.innerHTML=el.innerHTML;ss.title=el.title;ss.onclick=()=>refreshLive(GEO)}}
+// app of tabblad weer geopend: na 5 minuten de sheet opnieuw ophalen
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&LIVE&&GEO&&Date.now()-lastLive>5*60*1000)refreshLive(GEO)});
 async function refreshLive(g){
   if(!LIVE)return;setSource('loading');
   try{const d=await fetchLive(LIVE);start(d,g);setSource('live',new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}))}
