@@ -658,7 +658,7 @@ function fillTodo(){
 }
 /* voice: Dutch letter names, NATO alphabet, or a place name */
 const SPOKEN={a:'A',aa:'A',ah:'A',b:'B',be:'B',bee:'B',c:'C',ce:'C',cee:'C',se:'C',d:'D',de:'D',dee:'D',e:'E',ee:'E',f:'F',ef:'F',eff:'F',g:'G',ge:'G',gee:'G',h:'H',ha:'H',haa:'H',i:'I',ie:'I',j:'J',je:'J',jee:'J',k:'K',ka:'K',kaa:'K',l:'L',el:'L',ell:'L',m:'M',em:'M',n:'N',en:'N',o:'O',oo:'O',p:'P',pe:'P',pee:'P',q:'Q',ku:'Q',kuu:'Q',r:'R',er:'R',err:'R',s:'S',es:'S',ess:'S',t:'T',te:'T',tee:'T',u:'U',uu:'U',v:'V',ve:'V',vee:'V',w:'W',we:'W',wee:'W',x:'X',iks:'X',y:'Y',ij:'Y',ei:'Y',z:'Z',zet:'Z',zed:'Z',
-  alfa:'A',alpha:'A',bravo:'B',charlie:'C',delta:'D',echo:'E',foxtrot:'F',golf:'G',hotel:'H',india:'I',juliet:'J',juliett:'J',kilo:'K',lima:'L',mike:'M',november:'N',oscar:'O',papa:'P',quebec:'Q',romeo:'R',sierra:'S',tango:'T',uniform:'U',victor:'V',whiskey:'W',whisky:'W',xray:'X',yankee:'Y',zulu:'Z'};
+  alfa:'A',alpha:'A',anton:'A',bernard:'B',bernhard:'B',cornelis:'C',dirk:'D',eduard:'E',ferdinand:'F',frederik:'F',gerard:'G',hendrik:'H',izaak:'I',isaak:'I',jan:'J',johan:'J',karel:'K',lodewijk:'L',maria:'M',marie:'M',nico:'N',otto:'O',pieter:'P',quinten:'Q',quintus:'Q',rudolf:'R',simon:'S',teunis:'T',theodoor:'T',utrecht:'U',victor:'V',willem:'W',xantippe:'X',ypsilon:'Y',ijmuiden:'Y',zaandam:'Z',zacharias:'Z',bravo:'B',charlie:'C',delta:'D',echo:'E',foxtrot:'F',golf:'G',hotel:'H',india:'I',juliet:'J',juliett:'J',kilo:'K',lima:'L',mike:'M',november:'N',oscar:'O',papa:'P',quebec:'Q',romeo:'R',sierra:'S',tango:'T',uniform:'U',victor:'V',whiskey:'W',whisky:'W',xray:'X',yankee:'Y',zulu:'Z'};
 const ALLCODES=()=>new Set(LISTS.flatMap(k=>rowsOf(k).map(r=>normQ(r.code))));
 function spokenToCode(t){
   let s=String(t).toLowerCase().replace(/griekse\s+(ij|y)/g,'y').replace(/x-ray/g,'xray').replace(/([aou])\s*(umlaut|trema)/g,(m,v)=>({a:'ä',o:'ö',u:'ü'}[v]));
@@ -666,12 +666,18 @@ function spokenToCode(t){
   for(const w of toks){if(SPOKEN[w])out+=SPOKEN[w];else if(/^[a-zäöü]{1,3}$/.test(w)&&toks.length===1)out+=w.toUpperCase();else if(/^[äöü]$/.test(w))out+=w.toUpperCase();else return null}
   return out||null;
 }
+// beginletters van woorden: "Willem Bernhard Frederik" -> WBF (losse letters tellen ook mee)
+function initials(t){const toks=String(t).toLowerCase().replace(/[^a-zäöüëéèïij\s\-]/g,' ').split(/[\s\-]+/).filter(Boolean);
+  if(!toks.length||toks.length>4||(toks.length===1&&!SPOKEN[toks[0]]))return null;return toks.map(w=>SPOKEN[w]||(w.startsWith('ij')?'Y':w[0].toUpperCase())).join('')}
 function pickVoice(alts){
   const codes=ALLCODES();
   for(const a of alts){const c=spokenToCode(a);if(c&&codes.has(c))return {q:c,heard:a}}
+  const isPlace=a=>LISTS.some(k=>rowsOf(k).some(r=>label(r).toLowerCase()===a.trim().toLowerCase()));
+  for(const a of alts){if(a.trim().length>=3&&isPlace(a))return {q:a.trim(),heard:a,place:true}}
+  for(const a of alts){const c=initials(a);if(c&&codes.has(c))return {q:c,heard:a}}
   for(const a of alts){const c=spokenToCode(a);if(c)return {q:c,heard:a}}
-  const a=alts[0]||'';const hit=LISTS.some(k=>rowsOf(k).some(r=>label(r).toLowerCase()===a.trim().toLowerCase()));
-  return {q:a.trim(),heard:a,place:hit};
+  const a=alts[0]||'';
+  return {q:a.trim(),heard:a,place:false};
 }
 function applyVoice(alts){
   if(SPOT){const v=pickVoice(alts.filter(Boolean));spotSetQuery(v.q,v.heard,true);return}

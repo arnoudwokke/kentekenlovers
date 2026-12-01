@@ -97,7 +97,14 @@ function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + 
 
 /* ---------- ingesproken tekst naar code ---------- */
 var SPOKEN = {a:'A',aa:'A',ah:'A',b:'B',be:'B',bee:'B',c:'C',ce:'C',cee:'C',se:'C',d:'D',de:'D',dee:'D',e:'E',ee:'E',f:'F',ef:'F',eff:'F',g:'G',ge:'G',gee:'G',h:'H',ha:'H',haa:'H',i:'I',ie:'I',j:'J',je:'J',jee:'J',k:'K',ka:'K',kaa:'K',l:'L',el:'L',ell:'L',m:'M',em:'M',n:'N',en:'N',o:'O',oo:'O',p:'P',pe:'P',pee:'P',q:'Q',ku:'Q',kuu:'Q',r:'R',er:'R',err:'R',s:'S',es:'S',ess:'S',t:'T',te:'T',tee:'T',u:'U',uu:'U',v:'V',ve:'V',vee:'V',w:'W',we:'W',wee:'W',x:'X',iks:'X',y:'Y',ij:'Y',ei:'Y',z:'Z',zet:'Z',zed:'Z',
-  alfa:'A',alpha:'A',bravo:'B',charlie:'C',delta:'D',echo:'E',foxtrot:'F',golf:'G',hotel:'H',india:'I',juliet:'J',juliett:'J',kilo:'K',lima:'L',mike:'M',november:'N',oscar:'O',papa:'P',quebec:'Q',romeo:'R',sierra:'S',tango:'T',uniform:'U',victor:'V',whiskey:'W',whisky:'W',xray:'X',yankee:'Y',zulu:'Z'};
+  alfa:'A',alpha:'A',anton:'A',bernard:'B',bernhard:'B',cornelis:'C',dirk:'D',eduard:'E',ferdinand:'F',frederik:'F',gerard:'G',hendrik:'H',izaak:'I',isaak:'I',jan:'J',johan:'J',karel:'K',lodewijk:'L',maria:'M',marie:'M',nico:'N',otto:'O',pieter:'P',quinten:'Q',quintus:'Q',rudolf:'R',simon:'S',teunis:'T',theodoor:'T',utrecht:'U',victor:'V',willem:'W',xantippe:'X',ypsilon:'Y',ijmuiden:'Y',zaandam:'Z',zacharias:'Z',bravo:'B',charlie:'C',delta:'D',echo:'E',foxtrot:'F',golf:'G',hotel:'H',india:'I',juliet:'J',juliett:'J',kilo:'K',lima:'L',mike:'M',november:'N',oscar:'O',papa:'P',quebec:'Q',romeo:'R',sierra:'S',tango:'T',uniform:'U',victor:'V',whiskey:'W',whisky:'W',xray:'X',yankee:'Y',zulu:'Z'};
+// beginletters van woorden: "Willem Bernhard Frederik" -> WBF (losse letters tellen ook mee)
+function initials(t) {
+  var toks = String(t).toLowerCase().replace(/[^a-zäöüëéèïij\s\-]/g, ' ').split(/[\s\-]+/).filter(Boolean), out = '';
+  if (!toks.length || toks.length > 4 || (toks.length === 1 && !SPOKEN[toks[0]])) return null;
+  for (var i = 0; i < toks.length; i++) { var w = toks[i]; out += SPOKEN[w] || (w.indexOf('ij') === 0 ? 'Y' : w[0].toUpperCase()); }
+  return out;
+}
 function normQ(s) { return String(s || '').toUpperCase().replace(/[\s\-·.]/g, ''); }
 function spokenToCode(t) {
   var s = String(t).toLowerCase().replace(/griekse\s+(ij|y)/g, 'y').replace(/x-ray/g, 'xray')
@@ -116,14 +123,16 @@ function spokenToCode(t) {
 /* ---------- opzoeken ---------- */
 function lookup(text, data, c) {
   var who = c.who || 'Arnoud', lists = c.scope ? [c.scope] : LISTS;
-  var code = spokenToCode(text), q = code || trim(text), nq = normQ(q), lq = trim(text).toLowerCase();
-  var exact = [];
-  lists.forEach(function (k) {
-    var sh = data[k]; if (!sh) return;
-    sh.rows.forEach(function (r) {
-      if (normQ(r[0]) === nq || (lq.length >= 3 && r[1].toLowerCase() === lq)) exact.push({ k: k, r: r, ps: sh.people });
-    });
-  });
+  var code = spokenToCode(text), lq = trim(text).toLowerCase(), q = code || trim(text);
+  function find(test) {
+    var hits = [];
+    lists.forEach(function (k) { var sh = data[k]; if (!sh) return; sh.rows.forEach(function (r) { if (test(r)) hits.push({ k: k, r: r, ps: sh.people }); }); });
+    return hits;
+  }
+  // volgorde: gespelde code, dan plaatsnaam, dan beginletters van de woorden
+  var exact = code ? find(function (r) { return normQ(r[0]) === code; }) : [];
+  if (!exact.length && lq.length >= 3) exact = find(function (r) { return r[1].toLowerCase() === lq; });
+  if (!exact.length) { var ini = initials(text); if (ini) { exact = find(function (r) { return normQ(r[0]) === ini; }); if (exact.length || !code) q = ini; } }
   if (!exact.length) return { big: 'Onbekend', sub: '"' + q + '" staat niet in ' + (c.scope ? SHEETNAME[c.scope] : 'de lijsten') + '.\nGehoord: "' + text + '"', status: ST.INFO };
   if (exact.length > 1) {
     var anyNew = false, lines = exact.map(function (e) {
