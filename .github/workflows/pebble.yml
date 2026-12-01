@@ -20,9 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - uses: astral-sh/setup-uv@v6
       - name: Pebble SDK installeren
         run: |
-          pip install pebble-tool
+          uv tool install pebble-tool
           pebble sdk install latest < /dev/null
       - name: App bouwen
         working-directory: pebble
