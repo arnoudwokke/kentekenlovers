@@ -5,12 +5,18 @@ Stats en kaarten van de gespotte kentekencodes van Soof, Arnoud, Sarah en Nicole
 De site is één statische pagina, zonder build-stap:
 
 - `index.html`: de pagina (D3 via cdnjs voor de kaarten)
-- `data.enc.json`: alle codes met wie ze gespot heeft, versleuteld met het antwoord op de inlogvraag (AES-GCM, PBKDF2). De pagina ontsleutelt hem in de browser na het inloggen.
+- `data.enc.json`: een opgeslagen versie van alle codes plus de link naar de gepubliceerde Google Sheet, versleuteld met het antwoord op de inlogvraag (AES-GCM, PBKDF2). De pagina ontsleutelt hem in de browser na het inloggen.
 - `geo.json`: vereenvoudigde kaartdata (Natural Earth, deutschlandGeoJSON, polska-geojson, click_that_hood, Bulgaria-geocoding)
 
 Lokaal bekijken: `python3 -m http.server` in deze map en open http://localhost:8000.
 
-## Data bijwerken
+## Live data
+
+Na het inloggen haalt de pagina de tabbladen van de gepubliceerde Google Sheet op als CSV (Bestand → Delen → Publiceren op internet) en bouwt daaruit de statistieken. Wijzigingen in de sheet zijn dus binnen een paar minuten op de site te zien (Google ververst de gepubliceerde versie met wat vertraging). Lukt het ophalen niet, dan valt de site terug op de opgeslagen versie; rechtsboven staat welke versie je ziet.
+
+De kolomnamen in de sheet (zoals `Letter op kenteken`, `Teamwork`, `Soof`, `Bundesland`) moeten blijven zoals ze zijn; nieuwe rijen worden vanzelf meegenomen.
+
+## Opgeslagen versie bijwerken
 
 De data komt uit een PDF-export van de Google Sheet. De scripts in `tools/` lezen de vinkjes uit de PDF (via `pdftotext -bbox` en de pixelkleur van elk vakje) en bouwen `data.json` en `geo.json`. De paden in de scripts wijzen nog naar een tijdelijke werkmap; pas die aan voordat je ze opnieuw draait.
 

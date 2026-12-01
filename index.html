@@ -191,6 +191,11 @@ input[type=search]{min-width:0;flex:1 1 180px;max-width:280px}
   .login{margin:16px auto}
 }
 table.rt td:first-child,table.rt th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
+.src{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--f-body);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 10px;cursor:pointer}
+.src i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.src.live i{background:var(--teamwork);box-shadow:0 0 0 3px color-mix(in srgb,var(--teamwork) 25%,transparent)}
+.src.old i{background:var(--nicole)}
+@media (max-width:600px){.src{font-size:11px;padding:5px 8px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -200,7 +205,7 @@ table.rt td:first-child,table.rt th:first-child{position:sticky;left:0;backgroun
   <div class="wrap">
     <div class="hrow">
       <span class="logo" aria-label="Kentekenlovers"><span class="band"><i></i>EU</span><span class="txt">KENTEKEN·LOVERS</span></span>
-      <span class="tag" id="tagline">Wie heeft welke regio gespot?</span><button class="btn ghost" id="logout" hidden style="margin-left:auto">Uitloggen</button>
+      <span class="tag" id="tagline">Wie heeft welke regio gespot?</span><button class="src" id="src" hidden type="button"></button><button class="btn ghost" id="logout" hidden>Uitloggen</button>
     </div>
     <nav id="nav" aria-label="Lijsten" hidden></nav>
   </div>
@@ -585,15 +590,15 @@ function viewOverzicht(){
   const X=[];const add=(c,k,t)=>X.push({c,k,t});
   const sa=['PL','RO','BG','landen','DE'];const wins={Soof:0,Arnoud:0};sa.forEach(k=>{const s=count(rowsOf(k),'Soof'),a=count(rowsOf(k),'Arnoud');if(s>a)wins.Soof++;else if(a>s)wins.Arnoud++});
   add('var(--soof)',`Soof ${wins.Soof} – ${wins.Arnoud} Arnoud`,'onderling duel: in hoeveel van de 5 lijsten wie voorstaat');
-  const sn=['landen','DE'];const sw={Sarah:0,Nicole:0};sn.forEach(k=>{const s=count(rowsOf(k),'Sarah'),n=count(rowsOf(k),'Nicole');if(s>n)sw.Sarah++;else if(n>s)sw.Nicole++});
-  add('var(--sarah)',`Sarah ${sw.Sarah} – ${sw.Nicole} Nicole`,'onderling duel in landen en Duitsland');
+  const sn=LISTS;const sw={Sarah:0,Nicole:0};sn.forEach(k=>{const s=count(rowsOf(k),'Sarah'),n=count(rowsOf(k),'Nicole');if(s>n)sw.Sarah++;else if(n>s)sw.Nicole++});
+  add('var(--sarah)',`Sarah ${sw.Sarah} – ${sw.Nicole} Nicole`,'onderling duel: in hoeveel van de 5 lijsten wie voorstaat');
   const bestPct=LISTS.flatMap(k=>sheetPeople(k).map(p=>({k,p,v:count(rowsOf(k),p)/rowsOf(k).length}))).sort((a,b)=>b.v-a.v)[0];
   add(COLOR(bestPct.p),`${bestPct.p} · ${pct(bestPct.v)}`,`hoogste score op één lijst (${SHEETNAME[bestPct.k]})`);
   const compl=LISTS.map(k=>[k,count(rowsOf(k),'Samen')/rowsOf(k).length]).sort((a,b)=>b[1]-a[1]);
   add('var(--samen)',SHEETNAME[compl[0][0]],`meest complete lijst als team: ${fmtP(compl[0][1])}`);
   add('var(--muted)',SHEETNAME[compl[compl.length-1][0]],`meeste werk te doen: pas ${fmtP(compl[compl.length-1][1])}`);
   const todo=allRows.length-samen;add('var(--muted)',cn(todo),'staan nog open over alle lijsten samen');
-  return `<section><h1>Wie spot wat?</h1><p class="lede">${allRows.length} codes in ${LISTS.length} lijsten, samen ${samen} gespot (${fmtP(samen/allRows.length)}). Sarah en Nicole doen mee met landen en Duitsland; Soof en Arnoud met alles.</p></section>
+  return `<section><h1>Wie spot wat?</h1><p class="lede">${allRows.length} codes in ${LISTS.length} lijsten, samen ${samen} gespot (${fmtP(samen/allRows.length)}).</p></section>
   <section class="panel"><h2 style="margin-bottom:12px">Weetjes</h2>${factsHTML(X)}</section>
   <div class="cards">${cards}</div>
   ${LISTS.map(k=>`<section class="panel"><div class="ph"><h2>Weetjes · ${SHEETNAME[k]}</h2><a href="#${VIEWS.find(v=>v.sheet===k).id}" class="small">naar ${SHEETNAME[k]} →</a></div>${factsHTML(factsFor(k))}</section>`).join('')}`;
@@ -605,7 +610,7 @@ function countryView(v){
   if(key==='landen'){intro=`${rows.length} landcodes, van Albanië tot Fakelandië. Alec staat er als gast bij met een eigen lijst.`;regionPanel=`<section class="panel"><div class="ph"><h3>Per continent</h3></div>${regionTable(key,'continent','Continent')}</section>`}
   if(key==='DE'){intro=`${rows.length} Kreis-codes, inclusief oude kentekens die sinds de Kennzeichenliberalisierung weer mogen. Plus ${rowsOf('DE_letters').length} losse letters in een aparte lijst.`;st.layer=st.layer||'kreise';
     regionPanel=`<section class="panel"><div class="ph"><h3>Per Bundesland</h3><span class="small">klik op een kolomkop om te sorteren</span></div>${regionTable(key,'bundesland','Bundesland')}</section>`}
-  if(key==='PL'){intro=`${rows.length} powiat-codes in 16 woiwodschappen. Alleen Soof en Arnoud houden Polen bij.`;regionPanel=`<section class="panel"><div class="ph"><h3>Per woiwodschap</h3></div>${regionTable(key,'woj_nl','Woiwodschap')}</section>`}
+  if(key==='PL'){intro=`${rows.length} powiat-codes in 16 woiwodschappen.`;regionPanel=`<section class="panel"><div class="ph"><h3>Per woiwodschap</h3></div>${regionTable(key,'woj_nl','Woiwodschap')}</section>`}
   if(key==='RO'){intro=`${rows.length} judeţe, van Alba tot Vrancea. Eén code per provincie, dus de kaart zegt alles.`}
   if(key==='BG'){intro=`${rows.length} provinciecodes. Sofia-stad heeft er drie: C, CA en CB.`}
   const chartPanel=`<section class="panel"><div class="ph"><h3>Per persoon</h3></div>${personBars(key)}</section>`;
@@ -674,6 +679,44 @@ function render(){
 document.addEventListener('click',hideTip);
 addEventListener('scroll',hideTip,{passive:true});
 addEventListener('hashchange',()=>{if(DATA){render();scrollTo(0,0)}});
+/* ---------- live data from the published Google Sheet ---------- */
+function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}
+  if(f!==''||row.length){row.push(f);out.push(row)}return out}
+function tableFrom(t){const rows=parseCSV(t);const hi=rows.findIndex(r=>r.some(c=>c.trim()==='Teamwork'||c.trim()==='Alec'));
+  if(hi<0)throw new Error('kopregel niet gevonden');return {H:rows[hi].map(s=>s.trim()),rows:rows.slice(hi+1)}}
+const isTrue=v=>String(v??'').trim().toUpperCase()==='TRUE';
+const DE_STATES=['Baden-Württemberg','Bayern','Berlin','Brandenburg','Bremen','Hamburg','Hessen','Mecklenburg-Vorpommern','Niedersachsen','Nordrhein-Westfalen','Rheinland-Pfalz','Saarland','Sachsen','Sachsen-Anhalt','Schleswig-Holstein','Thüringen'];
+const BL_FIX={'Stadt Leipzig':'Sachsen','Württemberg':'Baden-Württemberg'};
+function normBL(b){b=BL_FIX[b]||b;return DE_STATES.includes(b)?b:'bundesweit'}
+const DE_FIX={BR:['Landkreis Karlsruhe','Baden-Württemberg'],MT:['Westerwaldkreis','Rheinland-Pfalz']};
+function buildFromCSV(csv){
+  const out={people:PEOPLE,sheets:{}};
+  const mk=(key,t,codeCol,map)=>{const {H,rows}=tableFrom(t);const ix=n=>H.indexOf(n);const ci=ix(codeCol);if(ci<0)throw new Error(key+': kolom '+codeCol+' ontbreekt');
+    const ps=PEOPLE.filter(p=>ix(p)>=0);
+    const list=rows.filter(r=>(r[ci]||'').trim()).map(r=>{const g=c=>ix(c)>=0?(r[ix(c)]??'').trim():'';const o=map(g);o.code=r[ci].trim();
+      o.by=[...ps,'Teamwork'].filter(p=>ix(p)>=0&&isTrue(r[ix(p)]));return o});
+    out.sheets[key]={people:ps,rows:list}};
+  mk('landen',csv.Landen,'Land',g=>({naam:g('Kentekencode'),continent:g('Continent')}));
+  const de=g=>({oorsprong:g('Oorsprong naam')||g('Oorsprong Naam'),regio:g('Regio'),bundesland:g('Bundesland')||'bundesweit'});
+  mk('DE',csv.DE,'Letter op kenteken',de);
+  out.sheets.DE.rows.forEach(r=>{if(DE_FIX[r.code]&&!r.regio){[r.regio,r.bundesland]=DE_FIX[r.code]}});
+  mk('DE_letters',csv.DEL,'Letter op kenteken',de);
+  ['DE','DE_letters'].forEach(k=>out.sheets[k].rows.forEach(r=>{r.bundesland=normBL(r.bundesland)}));
+  mk('PL',csv.PL,'Letter op kenteken',g=>({naam:g('Oorsprong Naam'),woj:g('Woiwodschap (PL)'),woj_nl:g('Woiwodschap (NL)').replace(/ en NOE$/,'')}));
+  mk('RO',csv.RO,'Letter op kenteken',g=>({naam:g('Oorsprong Naam')}));
+  mk('BG',csv.BG,'Letter op kenteken',g=>({naam:g('Oorsprong Naam')}));
+  const A=tableFrom(csv.Alec);const ia=A.H.indexOf('Land'),ib=A.H.indexOf('Kentekencode'),ic=A.H.indexOf('Continent'),il=A.H.indexOf('Alec');
+  out.alec=A.rows.filter(r=>(r[ia]||'').trim()).map(r=>({code:r[ia].trim(),naam:(r[ib]||'').trim(),continent:(r[ic]||'').trim(),gezien:isTrue(r[il])}));
+  return out;
+}
+async function fetchLive(live){
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),10000);
+  try{const entries=await Promise.all(Object.entries(live.gids).map(async([k,gid])=>{const r=await fetch(live.base+gid+'&t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return [k,await r.text()]}));
+    return buildFromCSV(Object.fromEntries(entries))}finally{clearTimeout(to)}
+}
+
 function b64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function decryptData(pw){
   const e=await (await fetch('data.enc.json')).json();
@@ -682,9 +725,10 @@ async function decryptData(pw){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct));
   return JSON.parse(new TextDecoder().decode(pt));
 }
+let geoFixed=false;
 function start(d,g){
   DATA=d;GEO=g;
-  Object.values(GEO).forEach(fc=>fc.features.forEach(f=>{if(d3.geoArea(f)>2*Math.PI){const gm=f.geometry;const rv=poly=>poly.forEach(r=>r.reverse());if(gm.type==='Polygon')rv(gm.coordinates);else if(gm.type==='MultiPolygon')gm.coordinates.forEach(rv)}}));
+  if(!geoFixed){geoFixed=true;Object.values(GEO).forEach(fc=>fc.features.forEach(f=>{if(d3.geoArea(f)>2*Math.PI){const gm=f.geometry;const rv=poly=>poly.forEach(r=>r.reverse());if(gm.type==='Polygon')rv(gm.coordinates);else if(gm.type==='MultiPolygon')gm.coordinates.forEach(rv)}}))}
   const alec=new Map(DATA.alec.map(a=>[a.code,a]));
   DATA.sheets.landen.rows.forEach(r=>{const a=alec.get(r.code);if(a){r.alecTracked=true;if(a.gezien)r.by.push('Alec')}});
   document.getElementById('nav').hidden=false;document.getElementById('logout').hidden=false;
@@ -692,9 +736,24 @@ function start(d,g){
   render();
 }
 let geoP=null;
+let LIVE=null;
+function setSource(kind,extra){const el=document.getElementById('src');if(!el)return;el.hidden=false;
+  if(kind==='live'){el.className='src live';el.innerHTML=`<i></i>Live uit de sheet · ${extra}`;el.title='Opnieuw ophalen'}
+  else if(kind==='loading'){el.className='src';el.innerHTML='<i></i>Sheet ophalen…';el.title=''}
+  else{el.className='src old';el.innerHTML='<i></i>Opgeslagen versie (30 nov)';el.title=extra?('Sheet niet bereikbaar: '+extra+'. Tik om het opnieuw te proberen.'):''}}
+async function refreshLive(g){
+  if(!LIVE)return;setSource('loading');
+  try{const d=await fetchLive(LIVE);start(d,g);setSource('live',new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}))}
+  catch(e){setSource('old',e.message||'onbekende fout')}
+}
 async function tryLogin(pw,quiet){
   geoP=geoP||fetch('geo.json').then(r=>r.json());
-  try{const [d,g]=await Promise.all([decryptData(pw),geoP]);try{localStorage.setItem('kl-pw',pw)}catch(e){}start(d,g);return true}
+  try{const [payload,g]=await Promise.all([decryptData(pw),geoP]);try{localStorage.setItem('kl-pw',pw)}catch(e){}
+    LIVE=payload.live||null;const snap={...payload};delete snap.live;
+    start(snap,g);setSource('old');
+    document.getElementById('src').onclick=()=>refreshLive(g);
+    refreshLive(g);
+    return true}
   catch(e){if(!quiet){const m=document.getElementById('loginmsg');if(m)m.textContent=e&&e.name==='OperationError'?'Dat is niet wat Nicole eet. Probeer het nog eens.':'Inloggen lukte niet ('+e.message+'). Ververs de pagina.'}return false}
 }
 function showLogin(){
@@ -706,7 +765,7 @@ function showLogin(){
   f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;document.getElementById('loginmsg').textContent='Even controleren…';await tryLogin(document.getElementById('pw').value.trim());b.disabled=false};
   document.getElementById('pw').focus();
 }
-document.getElementById('logout').onclick=()=>{try{localStorage.removeItem('kl-pw')}catch(e){}location.hash='';showLogin()};
+document.getElementById('logout').onclick=()=>{document.getElementById('src').hidden=true;LIVE=null;try{localStorage.removeItem('kl-pw')}catch(e){}location.hash='';showLogin()};
 (async()=>{let pw=null;try{pw=localStorage.getItem('kl-pw')}catch(e){}
   if(!(pw&&await tryLogin(pw,true)))showLogin()})();
 </script>
