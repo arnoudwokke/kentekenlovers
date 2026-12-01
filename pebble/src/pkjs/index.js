@@ -150,11 +150,22 @@ function addTodo(k, r, who) {
   t.unshift(item); save('kl-todo', t);
   return true;
 }
+// haal kentekens weg die inmiddels in de sheet zijn afgevinkt
+function pruneTodo() {
+  var d = load('kl-data', null); if (!d) return;
+  var t = load('kl-todo', []), keep = t.filter(function (x) {
+    var sh = d.d[x.k]; if (!sh) return true;
+    for (var i = 0; i < sh.rows.length; i++) if (sh.rows[i][0] === x.code) return sh.rows[i][2].indexOf(x.who) < 0;
+    return true;
+  });
+  if (keep.length !== t.length) save('kl-todo', keep);
+}
 function todoReply(c) {
   var who = (c && c.who) || 'Arnoud';
+  pruneTodo();
   var t = load('kl-todo', []).filter(function (x) { return x.who === who; });
   if (!t.length) return { big: 'Lijstje', sub: 'Nog niets af te vinken voor ' + who + '.', status: ST.INFO };
-  return { big: t.length + ' af te vinken', sub: t.slice(0, 12).map(function (x) { return x.code + ' ' + (x.k === 'landen' ? '' : SHEETNAME[x.k]); }).join(', ') + (t.length > 12 ? ' …' : ''), status: ST.INFO };
+  return { big: t.length + ' af te vinken', sub: t.slice(0, 12).map(function (x) { return x.code + ' ' + (x.k === 'landen' ? '' : SHEETNAME[x.k]); }).join(', ') + (t.length > 12 ? ' …' : '') + '\nOnderste knop lang indrukken = leegmaken', status: ST.INFO };
 }
 
 /* ---------- berichten ---------- */
@@ -170,6 +181,11 @@ Pebble.addEventListener('appmessage', function (e) {
   var text = e.payload.Query; if (text == null) return;
   var c = cfg();
   if (text === '__LIJST__') { reply(todoReply(c)); return; }
+  if (text === '__LEEG__') {
+    var who = (c && c.who) || 'Arnoud';
+    save('kl-todo', load('kl-todo', []).filter(function (x) { return x.who !== who; }));
+    reply({ big: 'Leeg', sub: 'Het lijstje van ' + who + ' is leeggemaakt.', status: ST.INFO }); return;
+  }
   if (!c || (!c.key && !load('kl-data', null))) { reply({ big: 'Instellen', sub: 'Open de instellingen van Kentekenspotter in de Pebble-app op je telefoon en log in.', status: ST.ERR }); return; }
   withData(function (err, data, t) {
     if (err) { reply({ big: 'Geen data', sub: 'Open de instellingen in de Pebble-app en druk op Opslaan om de sheet op te halen.', status: ST.ERR }); return; }
@@ -180,6 +196,7 @@ Pebble.addEventListener('appmessage', function (e) {
 });
 Pebble.addEventListener('showConfiguration', function () {
   var c = cfg() || {};
+  pruneTodo();
   var d = load('kl-data', null);
   Pebble.openURL(CONFIG_URL + '#' + encodeURIComponent(JSON.stringify({ who: c.who || 'Arnoud', scope: c.scope || '', ok: !!c.key, t: d ? d.t : 0, todo: load('kl-todo', []).slice(0, 50) })));
 });

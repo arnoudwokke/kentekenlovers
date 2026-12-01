@@ -91,7 +91,13 @@ static void down_click(ClickRecognizerRef r, void *ctx) {
   show("...", "Lijstje ophalen", ST_BUSY);
   if (s_js_ready) send_query(); else s_pending = true;
 }
+static void down_long(ClickRecognizerRef r, void *ctx) {
+  strncpy(s_query, "__LEEG__", sizeof(s_query) - 1);
+  show("...", "Lijstje leegmaken", ST_BUSY);
+  if (s_js_ready) send_query(); else s_pending = true;
+}
 static void click_config(void *ctx) {
+  window_long_click_subscribe(BUTTON_ID_DOWN, 1500, down_long, NULL);
   window_single_click_subscribe(BUTTON_ID_SELECT, select_click);
   window_single_click_subscribe(BUTTON_ID_DOWN, down_click);
 }
