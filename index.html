@@ -216,6 +216,28 @@ table.rt td:first-child,table.rt th:first-child{position:sticky;left:0;backgroun
 .td.done .td-s{color:var(--teamwork);font-weight:600}.td.done b,.td.done .td-n{opacity:.6;text-decoration:line-through}
 .x{border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
 @media (max-width:600px){.sr{grid-template-columns:minmax(0,1fr);gap:10px}.sr .cp{height:56px}.sr .cp-txt{font-size:28px}.sr .cp-band{width:30px}.td{grid-template-columns:auto auto minmax(0,1fr) auto;row-gap:2px}.td-s{grid-column:3}.searchrow input{font-size:24px}}
+body.spotmode header{display:none}
+body.spotmode main{padding-block:12px 40px}
+.spot{display:grid;gap:14px;max-width:640px;margin:0 auto;justify-items:center;text-align:center}
+.spot-top{display:grid;gap:8px;justify-items:center;width:100%}
+.spot-top .seg{justify-content:center}
+.spot input.spot-in{width:100%;max-width:none;font:700 64px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;text-align:center;padding:14px 12px;border:4px solid var(--fg);border-radius:14px;background:#fff;color:#111;box-shadow:inset 0 0 0 3px rgba(0,0,0,.04)}
+.spot input.spot-in::placeholder{color:#b6bcc6;letter-spacing:.04em;text-transform:none;font-weight:600}
+.spot-mic{width:132px;height:132px;border-radius:50%;border:0;background:var(--eu);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px color-mix(in srgb,var(--eu) 35%,transparent)}
+.spot-mic svg{width:64px;height:64px}
+.spot-mic.on{background:var(--arnoud);animation:pulse 1.2s infinite}
+.spot-heard{min-height:1.4em;font-size:14px}
+.spot-out{width:100%;display:grid;gap:18px;min-height:120px}
+.spot-hint{color:var(--muted);font:600 22px/1.2 var(--f-display)}
+.spot-big{font:700 46px/1.05 var(--f-display);letter-spacing:.01em;text-wrap:balance}
+.spot-big.yes{color:var(--c)}.spot-big.new{color:var(--arnoud)}.spot-big.na{color:var(--muted);font-size:34px}
+.spot-sub{font-size:18px}.spot-sub b{font-family:var(--f-mono)}
+.spot-saved{font:700 18px/1.2 var(--f-display);color:var(--teamwork);text-transform:uppercase;letter-spacing:.04em}
+.spot-res{display:grid;gap:6px;justify-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.spot-alt{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.spot-alt .chip{cursor:pointer;font-size:14px;padding:8px 10px}
+.spot-todo{width:100%;text-align:left;margin-top:8px}
+@media (max-width:600px){.spot input.spot-in{font-size:52px}.spot-big{font-size:40px}.spot-mic{width:120px;height:120px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -600,6 +622,7 @@ function viewZoeken(){
   <section class="panel"><div class="ph"><h2>Nog af te vinken</h2><span class="small">bewaard op dit apparaat</span></div><div id="todo"></div></section>`;
 }
 function fillResults(){
+  if(SPOT){spotRender(false);return}
   const st=state.zoeken;const el=document.getElementById('gres');if(!el)return;
   if(!normQ(st.q)){el.innerHTML='';return}
   const res=searchAll(st.q);
@@ -623,6 +646,7 @@ function fillTodo(){
   const el=document.getElementById('todo');if(!el)return;const t=loadTodo();
   if(!t.length){el.innerHTML='<p class="empty">Nog niets bewaard. Zoek een kenteken en tik op "Bewaar om af te vinken".</p>';return}
   const done=it=>{const r=rowsOf(it.k)?.find(x=>x.code===it.code);if(!r)return false;return it.who?r.by.includes(it.who):nPeople(r,sheetPeople(it.k))>0};
+  if(SPOT)spotCount();
   el.innerHTML=`<div class="todo">${t.map((it,i)=>{const d=done(it);return `<div class="td ${d?'done':''}"><span class="chip">${SHEETNAME[it.k]}</span><b class="mono">${esc(it.code)}</b><span class="td-n">${esc(it.naam)}${it.who?` · voor <span style="color:${COLOR(it.who)};font-weight:600">${esc(it.who)}</span>`:''}</span><span class="td-s">${d?'✓ staat in de sheet':new Date(it.at).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</span><button class="x" data-del="${i}" aria-label="Verwijder ${esc(it.code)}">×</button></div>`}).join('')}</div>
    <div class="ctrls" style="margin-top:12px"><button class="btn ghost" id="todocopy">Kopieer lijst</button>${t.some(done)?'<button class="btn ghost" id="tododone">Verwijder wat al in de sheet staat</button>':''}<span class="small" id="todomsg" role="status"></span></div>`;
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const t=loadTodo();t.splice(+b.dataset.del,1);saveTodo(t);fillTodo();fillResults()});
@@ -649,6 +673,7 @@ function pickVoice(alts){
   return {q:a.trim(),heard:a,place:hit};
 }
 function applyVoice(alts){
+  if(SPOT){const v=pickVoice(alts.filter(Boolean));spotSetQuery(v.q,v.heard,true);return}
   const m=document.getElementById('voicemsg');const {q,heard}=pickVoice(alts.filter(Boolean));
   state.zoeken.q=q;const inp=document.getElementById('gq');if(inp)inp.value=q;
   if(m)m.textContent=heard?`Gehoord: "${heard}"`:'';fillResults();
@@ -674,6 +699,86 @@ function afterZoeken(){
   document.getElementById('mic').onclick=startVoice;
   document.querySelectorAll('[data-gwho]').forEach(b=>b.onclick=()=>{st.who=b.dataset.gwho;document.querySelectorAll('[data-gwho]').forEach(x=>x.setAttribute('aria-pressed',x===b));fillResults()});
   fillResults();fillTodo();
+}
+
+/* ---------- spot mode (?mode=spot): one big search screen ---------- */
+const SPOT=new URLSearchParams(location.search).get('mode')==='spot';
+const SPOT_KEY='kl-spot';
+function spotState(){
+  if(!state.spot){let saved={};try{saved=JSON.parse(localStorage.getItem(SPOT_KEY)||'{}')}catch(e){}
+    state.spot={who:saved.who||'Arnoud',scope:saved.scope||'',q:'',heard:'',auto:null}}
+  return state.spot;
+}
+function spotRemember(){const st=spotState();try{localStorage.setItem(SPOT_KEY,JSON.stringify({who:st.who,scope:st.scope}))}catch(e){}}
+function spotMatches(q){
+  const st=spotState();const nq=normQ(q);if(!nq)return {exact:[],other:[]};
+  const lists=st.scope?[st.scope]:LISTS;const exact=[],other=[];
+  for(const k of lists)for(const r of rowsOf(k)){
+    const c=normQ(r.code);
+    if(c===nq)exact.push({k,r});
+    else if(nq.length>=3&&label(r).toLowerCase()===String(q).trim().toLowerCase())exact.push({k,r});
+    else if(nq.length>=3&&label(r).toLowerCase().includes(String(q).trim().toLowerCase()))other.push({k,r});
+  }
+  return {exact,other:other.slice(0,6)};
+}
+function spotMissing(k,r,who){const ps=sheetPeople(k);return who?(ps.includes(who)&&!r.by.includes(who)):nPeople(r,ps)===0}
+function spotAutoSave(list){
+  const st=spotState();const t=loadTodo();let added=0;
+  for(const {k,r} of list){if(!spotMissing(k,r,st.who))continue;
+    if(t.some(x=>x.k===k&&x.code===r.code&&x.who===st.who))continue;
+    t.unshift({k,code:r.code,naam:label(r),who:st.who,at:Date.now()});added++}
+  if(added)saveTodo(t);return added;
+}
+function viewSpot(){
+  const st=spotState();
+  return `<div class="spot">
+    <div class="spot-top">
+      <div class="seg" role="group" aria-label="Wie spot er?">${PEOPLE.map(p=>`<button data-swho="${p}" aria-pressed="${st.who===p}" style="--c:${COLOR(p)}"><span class="dot"></span>${p}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Welk land?">${['',...LISTS].map(k=>`<button data-sscope="${k}" aria-pressed="${st.scope===k}">${k?SHEETNAME[k]:'Alles'}</button>`).join('')}</div>
+    </div>
+    <input id="gq" class="spot-in" type="search" value="${esc(st.q)}" placeholder="Kenteken" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="Kenteken">
+    <button class="spot-mic" id="mic" type="button" aria-label="Kenteken inspreken"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
+    <div class="small spot-heard" id="voicemsg" role="status"></div>
+    <div id="sout" class="spot-out" aria-live="polite"></div>
+    <section class="spot-todo"><div class="ph"><h3>Nog af te vinken</h3><span class="small" id="todocount"></span></div><div id="todo"></div></section>
+  </div>`;
+}
+let spotTimer=null;
+function spotRender(commit){
+  const st=spotState();const out=document.getElementById('sout');if(!out)return;
+  const {exact,other}=spotMatches(st.q);const who=st.who;
+  if(!normQ(st.q)){out.innerHTML=`<div class="spot-hint">Typ of spreek een kenteken in</div>`;return}
+  if(!exact.length){out.innerHTML=`<div class="spot-big na">Onbekend</div><div class="spot-sub">Geen code "${esc(st.q)}"${st.scope?' in '+SHEETNAME[st.scope]:''}</div>${other.length?`<div class="spot-alt">${other.map(({k,r})=>`<button class="chip" data-pick="${esc(r.code)}">${esc(r.code)} · ${esc(label(r))}</button>`).join('')}</div>`:''}`;bindPick();return}
+  let added=0;
+  if(commit&&exact.length===1)added=spotAutoSave(exact);
+  const todo=loadTodo();
+  out.innerHTML=exact.map(({k,r})=>{
+    const ps=sheetPeople(k);const tracked=ps.includes(who);const has=r.by.includes(who);const miss=spotMissing(k,r,who);
+    const saved=todo.some(x=>x.k===k&&x.code===r.code&&x.who===who);
+    const big=!tracked?`<div class="spot-big na">${esc(who)} doet niet mee</div>`:has?`<div class="spot-big yes" style="--c:${COLOR(who)}">✓ Heeft ${esc(who)} al</div>`:`<div class="spot-big new">NIEUW voor ${esc(who)}!</div>`;
+    const others=ps.filter(p=>p!==who&&r.by.includes(p));
+    return `<div class="spot-res">${big}<div class="spot-sub"><b>${esc(r.code)}</b> ${esc(label(r))} · ${SHEETNAME[k]}${regionOf(r)&&k!=='landen'?' · '+esc(regionOf(r)):''}</div>
+      <div class="spot-sub small">${others.length?'Ook gespot door '+others.join(', '):'Verder nog door niemand gespot'}</div>
+      ${miss?(saved?`<div class="spot-saved">${added?'✓ Bewaard om af te vinken':'Staat al in je lijst om af te vinken'}</div>`:`<button class="btn" data-ssave="${k}|${esc(r.code)}">Bewaar om af te vinken</button>`):''}</div>`}).join('')
+    +(exact.length>1?`<p class="small">Deze code bestaat in meer landen. Kies hierboven een land om automatisch te bewaren.</p>`:'');
+  out.querySelectorAll('[data-ssave]').forEach(b=>b.onclick=()=>{const [k,code]=b.dataset.ssave.split('|');spotAutoSave([{k,r:rowsOf(k).find(x=>x.code===code)}]);spotRender(false);fillTodo();spotCount()});
+  if(added){fillTodo();spotCount();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+}
+function bindPick(){document.querySelectorAll('#sout [data-pick]').forEach(b=>b.onclick=()=>spotSetQuery(b.dataset.pick,'',true))}
+function spotCount(){const el=document.getElementById('todocount');if(el){const t=loadTodo().filter(x=>x.who===spotState().who);el.textContent=t.length?`${t.length} voor ${spotState().who}`:''}}
+function spotSetQuery(q,heard,commit){
+  const st=spotState();st.q=q;const inp=document.getElementById('gq');if(inp)inp.value=q;
+  const m=document.getElementById('voicemsg');if(m)m.textContent=heard?`Gehoord: "${heard}"`:'';
+  clearTimeout(spotTimer);spotRender(!!commit);
+}
+function afterSpot(){
+  const st=spotState();const inp=document.getElementById('gq');
+  inp.oninput=()=>{st.q=inp.value;const m=document.getElementById('voicemsg');if(m)m.textContent='';clearTimeout(spotTimer);spotRender(false);spotTimer=setTimeout(()=>spotRender(true),1500)};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(spotTimer);spotRender(true);inp.blur()}};
+  document.getElementById('mic').onclick=startVoice;
+  document.querySelectorAll('[data-swho]').forEach(b=>b.onclick=()=>{st.who=b.dataset.swho;spotRemember();document.querySelectorAll('[data-swho]').forEach(x=>x.setAttribute('aria-pressed',x===b));spotRender(false);spotCount()});
+  document.querySelectorAll('[data-sscope]').forEach(b=>b.onclick=()=>{st.scope=b.dataset.sscope;spotRemember();document.querySelectorAll('[data-sscope]').forEach(x=>x.setAttribute('aria-pressed',x===b));spotRender(false)});
+  spotRender(false);fillTodo();spotCount();
 }
 
 /* ---------- code browser ---------- */
@@ -803,6 +908,7 @@ function wireTables(){
 
 /* ---------- router ---------- */
 function render(){
+  if(SPOT){document.body.classList.add('spotmode');const main=document.getElementById('main');main.innerHTML=viewSpot();afterSpot();return}
   const id=(location.hash||'#overzicht').slice(1);const v=VIEWS.find(x=>x.id===id)||VIEWS[0];
   document.getElementById('nav').innerHTML=VIEWS.map(x=>`<a href="#${x.id}" ${x===v?'aria-current="page"':''}>${x.label}</a>`).join('');
   const main=document.getElementById('main');hideTip();
@@ -813,7 +919,7 @@ function render(){
 }
 document.addEventListener('click',hideTip);
 addEventListener('scroll',hideTip,{passive:true});
-addEventListener('hashchange',()=>{if(DATA){render();scrollTo(0,0)}});
+addEventListener('hashchange',()=>{if(DATA&&!SPOT){render();scrollTo(0,0)}});
 /* ---------- live data from the published Google Sheet ---------- */
 function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
   if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -866,8 +972,8 @@ function start(d,g){
   if(!geoFixed){geoFixed=true;Object.values(GEO).forEach(fc=>fc.features.forEach(f=>{if(d3.geoArea(f)>2*Math.PI){const gm=f.geometry;const rv=poly=>poly.forEach(r=>r.reverse());if(gm.type==='Polygon')rv(gm.coordinates);else if(gm.type==='MultiPolygon')gm.coordinates.forEach(rv)}}))}
   const alec=new Map(DATA.alec.map(a=>[a.code,a]));
   DATA.sheets.landen.rows.forEach(r=>{const a=alec.get(r.code);if(a){r.alecTracked=true;if(a.gezien)r.by.push('Alec')}});
-  document.getElementById('nav').hidden=false;document.getElementById('logout').hidden=false;
-  if(!location.hash){try{const s=localStorage.getItem('kl-view');if(s&&VIEWS.some(v=>v.id===s))history.replaceState(null,'','#'+s)}catch(e){}}
+  if(!SPOT){document.getElementById('nav').hidden=false;document.getElementById('logout').hidden=false}
+  if(!SPOT&&!location.hash){try{const s=localStorage.getItem('kl-view');if(s&&VIEWS.some(v=>v.id===s))history.replaceState(null,'','#'+s)}catch(e){}}
   render();
 }
 let geoP=null;

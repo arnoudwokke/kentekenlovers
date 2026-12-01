@@ -24,19 +24,27 @@ jobs:
       - name: APK bouwen
         working-directory: android
         run: gradle assembleRelease --no-daemon
-      - name: APK hernoemen
-        run: cp android/app/build/outputs/apk/release/app-release.apk Kentekenlovers.apk
+      - name: APK's hernoemen
+        run: |
+          cp android/app/build/outputs/apk/full/release/app-full-release.apk Kentekenlovers.apk
+          cp android/app/build/outputs/apk/spot/release/app-spot-release.apk Kentekenspotter.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Kentekenlovers-apk
-          path: Kentekenlovers.apk
+          path: |
+            Kentekenlovers.apk
+            Kentekenspotter.apk
       - name: Release bijwerken
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app
           name: Kentekenlovers Android-app
           body: |
-            Installeer Kentekenlovers.apk op je Android-telefoon (sta installeren uit onbekende bron toe).
+            Kentekenlovers.apk: de hele site met stats en kaarten.
+            Kentekenspotter.apk: alleen het grote spotscherm met microfoon; nieuwe kentekens worden automatisch bewaard om af te vinken.
+            Sta installeren uit onbekende bron toe op je Android-telefoon.
             Build ${{ github.run_number }} van ${{ github.sha }}.
-          files: Kentekenlovers.apk
+          files: |
+            Kentekenlovers.apk
+            Kentekenspotter.apk
           make_latest: true

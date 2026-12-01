@@ -20,7 +20,7 @@ import org.json.JSONArray;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
-    private static final String SITE = "https://arnoudwokke.github.io/kentekenlovers/";
+    private static final String SITE = BuildConfig.SITE;
     private static final String HOST = "arnoudwokke.github.io";
     private static final int REQ_VOICE = 42;
     private WebView web;
