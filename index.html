@@ -954,10 +954,12 @@ function czRow(name,cap){const [cz,en]=String(name).split(' / ').map(s=>s.trim()
   const alt=[en,...caps,...caps.map(c=>CZ_NL[c]),CZ_NL[cz]].filter(Boolean);return {naam:cz,hoofdstad:caps[0]||'',alt:[...new Set(alt)].filter(a=>a!==cz)}}
 // een hoofdstad die zelf een regio is (Praha bij Středočeský kraj) hoort niet bij twee codes
 function czFix(rows){const byName=new Map(rows.map(r=>[plain(r.naam),r]));rows.forEach(r=>{const o=byName.get(plain(r.hoofdstad));if(o&&o!==r){const taken=new Set([o.naam,...o.alt].map(plain));r.alt=r.alt.filter(a=>!taken.has(plain(a)))}})}
+// in deze landen spotten alleen Soof en Arnoud (Sarah en Nicole alleen bij Landen en Duitsland)
+const DUO=['PL','RO','BG','CZ'];
 function buildFromCSV(csv){
   const out={people:PEOPLE,sheets:{}};
   const mk=(key,t,codeCol,map)=>{const {H,rows}=tableFrom(t);const ix=n=>H.indexOf(n);const ci=ix(codeCol);if(ci<0)throw new Error(key+': kolom '+codeCol+' ontbreekt');
-    const ps=PEOPLE.filter(p=>ix(p)>=0);
+    const ps=PEOPLE.filter(p=>ix(p)>=0&&!(DUO.includes(key)&&!['Soof','Arnoud'].includes(p)));
     const list=rows.filter(r=>(r[ci]||'').trim()).map(r=>{const g=c=>ix(c)>=0?(r[ix(c)]??'').trim():'';const o=map(g);o.code=r[ci].trim();
       o.by=[...ps,'Teamwork'].filter(p=>ix(p)>=0&&isTrue(r[ix(p)]));return o});
     out.sheets[key]={people:ps,rows:list}};

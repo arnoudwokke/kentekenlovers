@@ -22,12 +22,14 @@ def payload(path, pw):
     key = hashlib.pbkdf2_hmac('sha256', pw.encode(), base64.b64decode(e['salt']), e['iter'], 32)
     return json.loads(AESGCM(key).decrypt(base64.b64decode(e['iv']), base64.b64decode(e['ct']), None))
 
-def compact_sheet(text, code_col, label_cols):
+DUO = ['PL', 'RO', 'BG', 'CZ']  # alleen Soof en Arnoud
+
+def compact_sheet(text, code_col, label_cols, key=''):
     rows = list(csv.reader(io.StringIO(text)))
     hi = next(i for i, r in enumerate(rows) if any(c.strip() == 'Teamwork' for c in r))
     H = [c.strip() for c in rows[hi]]
     ci = H.index(code_col)
-    ps = [p for p in PEOPLE if p in H]
+    ps = [p for p in PEOPLE if p in H and not (key in DUO and p not in ('Soof', 'Arnoud'))]
     li = [H.index(c) for c in label_cols if c in H]
     out = []
     for r in rows[hi + 1:]:
@@ -61,7 +63,7 @@ def main(src, dst):
     live = payload(src, pw)['live']
     s = {}
     for key, tab, code_col, labels in SHEETS:
-        s[key] = compact_sheet(fetch(live['base'] + live['gids'][tab] + '&t=' + str(int(time.time()))), code_col, labels)
+        s[key] = compact_sheet(fetch(live['base'] + live['gids'][tab] + '&t=' + str(int(time.time()))), code_col, labels, key)
     body = json.dumps(s, ensure_ascii=False, sort_keys=True)
     h = hashlib.sha256(body.encode()).hexdigest()[:16]
     plain = json.dumps({'t': int(time.time() * 1000), 's': s}, ensure_ascii=False).encode()
