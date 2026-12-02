@@ -1,6 +1,6 @@
 # Kentekenlovers
 
-Stats en kaarten van de gespotte kentekencodes van Soof, Arnoud, Sarah en Nicole (plus Alec als gast bij de landen): landen, Duitsland, Polen, Roemenië en Bulgarije.
+Stats en kaarten van de gespotte kentekencodes van Soof, Arnoud, Sarah en Nicole (plus Alec als gast bij de landen): landen, Duitsland, Polen, Roemenië, Bulgarije en Tsjechië.
 
 De site is één statische pagina, zonder build-stap:
 

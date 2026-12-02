@@ -268,9 +268,10 @@ const VIEWS=[
   {id:'polen',label:'Polen',sheet:'PL'},
   {id:'roemenie',label:'Roemenië',sheet:'RO'},
   {id:'bulgarije',label:'Bulgarije',sheet:'BG'},
+  {id:'tsjechie',label:'Tsjechië',sheet:'CZ'},
 ];
-const LISTS=['landen','DE','PL','RO','BG'];
-const SHEETNAME={landen:'Landen',DE:'Duitsland',PL:'Polen',RO:'Roemenië',BG:'Bulgarije'};
+const LISTS=['landen','DE','PL','RO','BG','CZ'];
+const SHEETNAME={landen:'Landen',DE:'Duitsland',PL:'Polen',RO:'Roemenië',BG:'Bulgarije',CZ:'Tsjechië'};
 const PLATE2ISO={AL:'ALB',BY:'BLR',FL:'LIE',GE:'GEO',KG:'KGZ',M:'MLT',MA:'MAR',MD:'MDA',MNE:'MNE',OM:'OMN',RSM:'SMR',SCO:'GBR',UZ:'UZB',AND:'AND',IS:'ISL',MC:'MCO',RKS:'KOS',RUS:'RUS',V:'VAT',GR:'GRC',AM:'ARM',BIH:'BIH',GB:'GBR',NMK:'MKD',A:'AUT',B:'BEL',BG:'BGR',CH:'CHE',CZ:'CZE',D:'DEU',DK:'DNK',E:'ESP',EST:'EST',F:'FRA',FIN:'FIN',H:'HUN',HR:'HRV',I:'ITA',IRL:'IRL',KZ:'KAZ',L:'LUX',LT:'LTU',LV:'LVA',N:'NOR',NL:'NLD',P:'PRT',PL:'POL',RO:'ROU',S:'SWE',SK:'SVK',SLO:'SVN',SRB:'SRB',TR:'TUR',UA:'UKR',UK:'GBR'};
 const MICRO=new Set(['VAT','MCO','SMR','LIE','AND','MLT']);
 let DATA,GEO;
@@ -290,7 +291,11 @@ function has(r,p){return p==='Samen'?r.by.some(x=>x!=='Alec'):r.by.includes(p)}
 function count(rows,p){return rows.filter(r=>has(r,p)).length}
 function nPeople(r,ps){return ps.filter(p=>r.by.includes(p)).length}
 function label(r){return r.naam||r.oorsprong||''}
-function regionOf(r){return r.bundesland||r.woj_nl||r.continent||''}
+function regionOf(r){return r.bundesland||r.woj_nl||r.continent||r.hoofdstad||''}
+// alle namen van een code (naam, plus bijvoorbeeld hoofdstad en Engelse naam bij Tsjechië)
+function namesOf(r){return [label(r),...(r.alt||[])].filter(Boolean)}
+function plain(s){s=String(s||'').toLowerCase().trim();try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return s}
+function isName(r,q){const p=plain(q);return p.length>=3&&namesOf(r).some(n=>plain(n)===p)}
 
 /* ---------- tooltip ---------- */
 const tip=document.getElementById('tip');
@@ -588,7 +593,7 @@ function countryPlate(r,ps){
 }
 
 /* ---------- search across all lists + to-tick list + voice ---------- */
-const LIST_FLAG={landen:'',DE:'D',PL:'PL',RO:'RO',BG:'BG'};
+const LIST_FLAG={landen:'',DE:'D',PL:'PL',RO:'RO',BG:'BG',CZ:'CZ'};
 const TODO_KEY='kl-todo';
 function loadTodo(){try{return JSON.parse(localStorage.getItem(TODO_KEY)||'[]')}catch(e){return []}}
 function saveTodo(t){try{localStorage.setItem(TODO_KEY,JSON.stringify(t))}catch(e){}}
@@ -599,7 +604,7 @@ function searchAll(q){
   for(const k of LISTS){for(const r of rowsOf(k)){
     const c=normQ(r.code);let score=0;
     if(c===nq)score=3;else if(nq.length<=3&&c.startsWith(nq))score=2;
-    else if(tq.length>=3&&(label(r)+' '+(r.regio||'')).toLowerCase().includes(tq))score=1;
+    else if(tq.length>=3&&plain(namesOf(r).join(' ')+' '+(r.regio||'')).includes(plain(tq)))score=1;
     if(score)res.push({k,r,score});
   }}
   res.sort((a,b)=>b.score-a.score||LISTS.indexOf(a.k)-LISTS.indexOf(b.k)||a.r.code.localeCompare(b.r.code));
@@ -607,7 +612,7 @@ function searchAll(q){
 }
 function listPlate(k,r){
   if(k==='landen')return `<div class="sp-plate">${countryPlate(r,mapPeople('landen')).replace(/<div class="cp-meta">[\s\S]*<\/div><\/div>$/,'</div>')}</div>`;
-  const sample={DE:`${r.code}·AB 123`,PL:`${r.code} 12345`,RO:`${r.code} 12 ABC`,BG:`${r.code} 1234 AB`}[k];
+  const sample={DE:`${r.code}·AB 123`,PL:`${r.code} 12345`,RO:`${r.code} 12 ABC`,BG:`${r.code} 1234 AB`,CZ:`1${r.code}2 3456`}[k];
   return `<div class="sp-plate"><div class="cp-card"><div class="cp" style="background:#fdfdfb;color:#111;border-color:#1b1b1b"><span class="cp-band" style="background:#1a3fa0">${euStars()}<b>${LIST_FLAG[k]}</b></span><span class="cp-txt">${esc(sample)}</span></div></div></div>`;
 }
 function viewZoeken(){
@@ -672,7 +677,7 @@ function initials(t){const toks=String(t).toLowerCase().replace(/[^a-zäöüëé
 function pickVoice(alts){
   const codes=ALLCODES();
   for(const a of alts){const c=spokenToCode(a);if(c&&codes.has(c))return {q:c,heard:a}}
-  const isPlace=a=>LISTS.some(k=>rowsOf(k).some(r=>label(r).toLowerCase()===a.trim().toLowerCase()));
+  const isPlace=a=>LISTS.some(k=>rowsOf(k).some(r=>isName(r,a)));
   for(const a of alts){if(a.trim().length>=3&&isPlace(a))return {q:a.trim(),heard:a,place:true}}
   for(const a of alts){const c=initials(a);if(c&&codes.has(c))return {q:c,heard:a}}
   for(const a of alts){const c=spokenToCode(a);if(c)return {q:c,heard:a}}
@@ -723,8 +728,8 @@ function spotMatches(q){
   for(const k of lists)for(const r of rowsOf(k)){
     const c=normQ(r.code);
     if(c===nq)exact.push({k,r});
-    else if(nq.length>=3&&label(r).toLowerCase()===String(q).trim().toLowerCase())exact.push({k,r});
-    else if(nq.length>=3&&label(r).toLowerCase().includes(String(q).trim().toLowerCase()))other.push({k,r});
+    else if(nq.length>=3&&isName(r,q))exact.push({k,r});
+    else if(nq.length>=3&&plain(namesOf(r).join(' ')).includes(plain(q)))other.push({k,r});
   }
   return {exact,other:other.slice(0,6)};
 }
@@ -835,10 +840,10 @@ function viewOverzicht(){
     return `<section class="panel"><div class="ph"><h2><a href="#${v.id}" class="hlink">${SHEETNAME[k]}</a></h2><span class="small">${n} codes · samen ${pct(c/n)}</span></div>${personBars(k)}</section>`}).join('');
   // cross-list facts
   const X=[];const add=(c,k,t)=>X.push({c,k,t});
-  const sa=['PL','RO','BG','landen','DE'];const wins={Soof:0,Arnoud:0};sa.forEach(k=>{const s=count(rowsOf(k),'Soof'),a=count(rowsOf(k),'Arnoud');if(s>a)wins.Soof++;else if(a>s)wins.Arnoud++});
-  add('var(--soof)',`Soof ${wins.Soof} – ${wins.Arnoud} Arnoud`,'onderling duel: in hoeveel van de 5 lijsten wie voorstaat');
+  const sa=LISTS;const wins={Soof:0,Arnoud:0};sa.forEach(k=>{const s=count(rowsOf(k),'Soof'),a=count(rowsOf(k),'Arnoud');if(s>a)wins.Soof++;else if(a>s)wins.Arnoud++});
+  add('var(--soof)',`Soof ${wins.Soof} – ${wins.Arnoud} Arnoud`,`onderling duel: in hoeveel van de ${LISTS.length} lijsten wie voorstaat`);
   const sn=LISTS;const sw={Sarah:0,Nicole:0};sn.forEach(k=>{const s=count(rowsOf(k),'Sarah'),n=count(rowsOf(k),'Nicole');if(s>n)sw.Sarah++;else if(n>s)sw.Nicole++});
-  add('var(--sarah)',`Sarah ${sw.Sarah} – ${sw.Nicole} Nicole`,'onderling duel: in hoeveel van de 5 lijsten wie voorstaat');
+  add('var(--sarah)',`Sarah ${sw.Sarah} – ${sw.Nicole} Nicole`,`onderling duel: in hoeveel van de ${LISTS.length} lijsten wie voorstaat`);
   const bestPct=LISTS.flatMap(k=>sheetPeople(k).map(p=>({k,p,v:count(rowsOf(k),p)/rowsOf(k).length}))).sort((a,b)=>b.v-a.v)[0];
   add(COLOR(bestPct.p),`${bestPct.p} · ${pct(bestPct.v)}`,`hoogste score op één lijst (${SHEETNAME[bestPct.k]})`);
   const compl=LISTS.map(k=>[k,count(rowsOf(k),'Samen')/rowsOf(k).length]).sort((a,b)=>b[1]-a[1]);
@@ -860,6 +865,7 @@ function countryView(v){
   if(key==='PL'){intro=`${rows.length} powiat-codes in 16 woiwodschappen.`;regionPanel=`<section class="panel"><div class="ph"><h3>Per woiwodschap</h3></div>${regionTable(key,'woj_nl','Woiwodschap')}</section>`}
   if(key==='RO'){intro=`${rows.length} judeţe, van Alba tot Vrancea. Eén code per provincie, dus de kaart zegt alles.`}
   if(key==='BG'){intro=`${rows.length} provinciecodes. Sofia-stad heeft er drie: C, CA en CB.`}
+  if(key==='CZ'){intro=`${rows.length} regio's (kraje). De letter is het tweede teken op het kenteken, zoals de A in 1A2 3456 voor Praag.`}
   const chartPanel=`<section class="panel"><div class="ph"><h3>Per persoon</h3></div>${personBars(key)}</section>`;
   const layerBtns=key==='DE'?`<div class="seg" role="group" aria-label="Kaartlaag"><button data-layer="kreise" aria-pressed="${st.layer==='kreise'}">Kreise</button><button data-layer="laender" aria-pressed="${st.layer==='laender'}">Bundesländer</button></div>`:'';
   const lettersPanel=key==='DE'?`<section class="panel"><div class="ph"><h3>Losse letters</h3><span class="small">aparte lijst met de ${rowsOf('DE_letters').length} codes van één letter</span></div>${personBars('DE_letters',{showTeam:false})}<div class="plates" style="margin-top:12px">${rowsOf('DE_letters').map(r=>`<span class="plate ${nPeople(r,PEOPLE)?'':'no'}" title="${esc(r.code)} · ${esc(r.oorsprong)} · ${PEOPLE.filter(p=>r.by.includes(p)).join(', ')||'niemand'}"><span class="b"></span><span class="c">${esc(r.code)}</span><span class="d">${PEOPLE.filter(p=>r.by.includes(p)).map(p=>`<i style="--c:${COLOR(p)}"></i>`).join('')}</span></span>`).join('')}</div></section>`:'';
@@ -891,6 +897,7 @@ function renderCountryMap(v){
   } else if(key==='PL'){cho=f=>rowsOf('PL').filter(r=>r.woj===f.properties.id);drawMap(el,{fc:GEO.pl,key,sel,logic,choropleth:cho})}
   else if(key==='RO'){drawMap(el,{fc:GEO.ro,key,sel,logic})}
   else if(key==='BG'){drawMap(el,{fc:GEO.bg,key,sel,logic})}
+  else if(key==='CZ'&&GEO.cz){drawMap(el,{fc:GEO.cz,key,sel,logic})}
   document.getElementById('leg-'+v.id).innerHTML=legendHTML(sel,logic,!!cho,hatch)
     +(key==='DE'&&st.layer==='kreise'?'<p class="note">Kreise volgen de grenzen van vóór de herindelingen van 2007–2011, zodat oude kentekens (zoals ANA, AU of DBR) precies op hun eigen gebied passen. Beweeg of tik op een Kreis voor de codes.</p>':'')
     +(key==='landen'?'<p class="note">Kleine landen staan als stip op de kaart. SCO (Schotland), GB en UK delen het Verenigd Koninkrijk.</p>':'');
@@ -941,6 +948,12 @@ const DE_STATES=['Baden-Württemberg','Bayern','Berlin','Brandenburg','Bremen','
 const BL_FIX={'Stadt Leipzig':'Sachsen','Württemberg':'Baden-Württemberg'};
 function normBL(b){b=BL_FIX[b]||b;return DE_STATES.includes(b)?b:'bundesweit'}
 const DE_FIX={BR:['Landkreis Karlsruhe','Baden-Württemberg'],MT:['Westerwaldkreis','Rheinland-Pfalz']};
+// Tsjechië: "Jihomoravský kraj / South Moravian Region" + hoofdstad "Brno"; extra namen helpen bij zoeken en spraak
+const CZ_NL={Praha:'Praag','Karlovy Vary':'Karlsbad','Plzeň':'Pilsen','České Budějovice':'Budweis'};
+function czRow(name,cap){const [cz,en]=String(name).split(' / ').map(s=>s.trim());const caps=String(cap||'').split(' / ').map(s=>s.trim()).filter(Boolean);
+  const alt=[en,...caps,...caps.map(c=>CZ_NL[c]),CZ_NL[cz]].filter(Boolean);return {naam:cz,hoofdstad:caps[0]||'',alt:[...new Set(alt)].filter(a=>a!==cz)}}
+// een hoofdstad die zelf een regio is (Praha bij Středočeský kraj) hoort niet bij twee codes
+function czFix(rows){const byName=new Map(rows.map(r=>[plain(r.naam),r]));rows.forEach(r=>{const o=byName.get(plain(r.hoofdstad));if(o&&o!==r){const taken=new Set([o.naam,...o.alt].map(plain));r.alt=r.alt.filter(a=>!taken.has(plain(a)))}})}
 function buildFromCSV(csv){
   const out={people:PEOPLE,sheets:{}};
   const mk=(key,t,codeCol,map)=>{const {H,rows}=tableFrom(t);const ix=n=>H.indexOf(n);const ci=ix(codeCol);if(ci<0)throw new Error(key+': kolom '+codeCol+' ontbreekt');
@@ -957,6 +970,7 @@ function buildFromCSV(csv){
   mk('PL',csv.PL,'Letter op kenteken',g=>({naam:g('Oorsprong Naam'),woj:g('Woiwodschap (PL)'),woj_nl:g('Woiwodschap (NL)').replace(/ en NOE$/,'')}));
   mk('RO',csv.RO,'Letter op kenteken',g=>({naam:g('Oorsprong Naam')}));
   mk('BG',csv.BG,'Letter op kenteken',g=>({naam:g('Oorsprong Naam')}));
+  if(csv.CZ){mk('CZ',csv.CZ,'Letter op kenteken',g=>czRow(g('Oorsprong Naam'),g('Hoofdstad')));czFix(out.sheets.CZ.rows)}
   const A=tableFrom(csv.Alec);const ia=A.H.indexOf('Land'),ib=A.H.indexOf('Kentekencode'),ic=A.H.indexOf('Continent'),il=A.H.indexOf('Alec');
   out.alec=A.rows.filter(r=>(r[ia]||'').trim()).map(r=>({code:r[ia].trim(),naam:(r[ib]||'').trim(),continent:(r[ic]||'').trim(),gezien:isTrue(r[il])}));
   return out;

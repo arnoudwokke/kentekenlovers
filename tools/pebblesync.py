@@ -10,7 +10,9 @@ SHEETS = [('landen', 'Landen', 'Land', ['Kentekencode']),
           ('DE', 'DE', 'Letter op kenteken', ['Oorsprong naam', 'Oorsprong Naam']),
           ('PL', 'PL', 'Letter op kenteken', ['Oorsprong Naam']),
           ('RO', 'RO', 'Letter op kenteken', ['Oorsprong Naam']),
-          ('BG', 'BG', 'Letter op kenteken', ['Oorsprong Naam'])]
+          ('BG', 'BG', 'Letter op kenteken', ['Oorsprong Naam']),
+          ('CZ', 'CZ', 'Letter op kenteken', ['Oorsprong Naam'])]
+CZ_NL = {'Praha': 'Praag', 'Karlovy Vary': 'Karlsbad', 'Plzeň': 'Pilsen', 'České Budějovice': 'Budweis'}
 
 def pebble_key(pw):
     return hashlib.pbkdf2_hmac('sha256', pw.encode(), b'kentekenlovers-pebble', 200000, 32)
@@ -34,8 +36,18 @@ def compact_sheet(text, code_col, label_cols):
         if not code: continue
         label = next((cell(i) for i in li if cell(i)), '')
         m = sum(1 << n for n, p in enumerate(ps) if cell(H.index(p)).upper() == 'TRUE')
-        out.append(f'{code}\t{label.replace(chr(9), " ")}\t{m}')
-    return {'p': ps, 'r': '\n'.join(out)}
+        alt = []
+        if 'Hoofdstad' in H:  # Tsjechië: "Regio / English" plus hoofdstad
+            parts = [x.strip() for x in label.split(' / ')]
+            label = parts[0]
+            caps = [x.strip() for x in cell(H.index('Hoofdstad')).split(' / ') if x.strip()]
+            for a in parts[1:] + caps + [CZ_NL.get(c) for c in caps] + [CZ_NL.get(label)]:
+                if a and a != label and a not in alt: alt.append(a)
+        out.append([code, label.replace(chr(9), ' '), m, alt, parts[1:] if 'Hoofdstad' in H else [], caps[0] if 'Hoofdstad' in H and caps else ''])
+    labels = {r[1] for r in out}
+    for r in out:  # hoofdstad die zelf een regio is (Praha bij Středočeský kraj): alleen de Engelse naam houden
+        if r[5] and r[5] != r[1] and r[5] in labels: r[3] = r[4]
+    return {'p': ps, 'r': '\n'.join(f'{c}\t{l}\t{m}' + ('\t' + ';'.join(a) if a else '') for c, l, m, a, _, _ in out)}
 
 def fetch(url):
     req = urllib.request.Request(url, headers={'User-Agent': 'kentekenlovers-sync'})

@@ -2,8 +2,8 @@
 // kenteken en stuurt de uitkomst naar het horloge. Bewust ES5, zodat het in elke Pebble-app draait.
 var CONFIG_URL = 'https://arnoudwokke.github.io/kentekenlovers/pebble.html';
 var PEOPLE = ['Soof', 'Arnoud', 'Sarah', 'Nicole'];
-var LISTS = ['landen', 'DE', 'PL', 'RO', 'BG'];
-var SHEETNAME = { landen: 'Landen', DE: 'Duitsland', PL: 'Polen', RO: 'Roemenië', BG: 'Bulgarije' };
+var LISTS = ['landen', 'DE', 'PL', 'RO', 'BG', 'CZ'];
+var SHEETNAME = { landen: 'Landen', DE: 'Duitsland', PL: 'Polen', RO: 'Roemenië', BG: 'Bulgarije', CZ: 'Tsjechië' };
 var ST = { INFO: 0, HAS: 1, NEW: 2, OUT: 3, ERR: 4 };
 var MAX_AGE = 5 * 60 * 1000;
 
@@ -23,7 +23,7 @@ function unpack(c) { // compact formaat: {t, s:{k:{p:[mensen], r:"code\tnaam\tbi
     var sh = c.s[k], rows = [];
     sh.r.split('\n').forEach(function (line) {
       if (!line) return; var f = line.split('\t'), m = parseInt(f[2], 10) || 0;
-      rows.push([f[0], f[1] || '', sh.p.filter(function (p, i) { return m & (1 << i); })]);
+      rows.push([f[0], f[1] || '', sh.p.filter(function (p, i) { return m & (1 << i); }), f[3] ? f[3].split(';') : []]);
     });
     d[k] = { people: sh.p, rows: rows };
   }
@@ -105,6 +105,7 @@ function initials(t) {
   for (var i = 0; i < toks.length; i++) { var w = toks[i]; out += SPOKEN[w] || (w.indexOf('ij') === 0 ? 'Y' : w[0].toUpperCase()); }
   return out;
 }
+function plain(s) { s = String(s || '').toLowerCase().replace(/^\s+|\s+$/g, ''); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {} return s; }
 function normQ(s) { return String(s || '').toUpperCase().replace(/[\s\-·.]/g, ''); }
 function spokenToCode(t) {
   var s = String(t).toLowerCase().replace(/griekse\s+(ij|y)/g, 'y').replace(/x-ray/g, 'xray')
@@ -131,7 +132,8 @@ function lookup(text, data, c) {
   }
   // volgorde: gespelde code, dan plaatsnaam, dan beginletters van de woorden
   var exact = code ? find(function (r) { return normQ(r[0]) === code; }) : [];
-  if (!exact.length && lq.length >= 3) exact = find(function (r) { return r[1].toLowerCase() === lq; });
+  var pq = plain(lq);
+  if (!exact.length && lq.length >= 3) exact = find(function (r) { return plain(r[1]) === pq || (r[3] || []).some(function (a) { return plain(a) === pq; }); });
   if (!exact.length) { var ini = initials(text); if (ini) { exact = find(function (r) { return normQ(r[0]) === ini; }); if (exact.length || !code) q = ini; } }
   if (!exact.length) return { big: 'Onbekend', sub: '"' + q + '" staat niet in ' + (c.scope ? SHEETNAME[c.scope] : 'de lijsten') + '.\nGehoord: "' + text + '"', status: ST.INFO };
   if (exact.length > 1) {

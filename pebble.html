@@ -29,7 +29,7 @@ label{display:block;font-weight:600;margin:0 0 6px}input,select{width:100%;font:
 </div>
 <div class="card"><label>Wie spot er met dit horloge?</label><div class="seg" id="who"></div></div>
 <div class="card"><label for="scope">Welk land?</label>
-  <select id="scope"><option value="">Alles</option><option value="landen">Landen</option><option value="DE">Duitsland</option><option value="PL">Polen</option><option value="RO">Roemenië</option><option value="BG">Bulgarije</option></select>
+  <select id="scope"><option value="">Alles</option><option value="landen">Landen</option><option value="DE">Duitsland</option><option value="PL">Polen</option><option value="RO">Roemenië</option><option value="BG">Bulgarije</option><option value="CZ">Tsjechië</option></select>
   <div class="small ok" style="margin-top:6px">Bestaat een code in meer landen, dan bewaart het horloge hem pas als je hier een land kiest.</div></div>
 <div class="card" id="todocard" hidden><label>Nog af te vinken op het horloge</label><ul id="todo"></ul><button class="link" id="clear" type="button">Lijstje leegmaken</button></div>
 <button class="go" id="save" type="button">Opslaan</button>
@@ -37,7 +37,7 @@ label{display:block;font-weight:600;margin:0 0 6px}input,select{width:100%;font:
 <p class="small" id="stand" style="margin-top:12px"></p>
 </main>
 <script>
-const PEOPLE=['Soof','Arnoud','Sarah','Nicole'];const NAME={landen:'Landen',DE:'Duitsland',PL:'Polen',RO:'Roemenië',BG:'Bulgarije'};
+const PEOPLE=['Soof','Arnoud','Sarah','Nicole'];const NAME={landen:'Landen',DE:'Duitsland',PL:'Polen',RO:'Roemenië',BG:'Bulgarije',CZ:'Tsjechië'};
 let init={};try{init=JSON.parse(decodeURIComponent(location.hash.slice(1))||'{}')}catch(e){}
 let who=init.who||'Arnoud',clearTodo=false;
 const W=document.getElementById('who');
@@ -65,16 +65,20 @@ function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length
   if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
   else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}
   if(f!==''||row.length){row.push(f);out.push(row)}return out}
-const SHEETS=[['landen','Landen','Land',['Kentekencode']],['DE','DE','Letter op kenteken',['Oorsprong naam','Oorsprong Naam']],['PL','PL','Letter op kenteken',['Oorsprong Naam']],['RO','RO','Letter op kenteken',['Oorsprong Naam']],['BG','BG','Letter op kenteken',['Oorsprong Naam']]];
+const SHEETS=[['landen','Landen','Land',['Kentekencode']],['DE','DE','Letter op kenteken',['Oorsprong naam','Oorsprong Naam']],['PL','PL','Letter op kenteken',['Oorsprong Naam']],['RO','RO','Letter op kenteken',['Oorsprong Naam']],['BG','BG','Letter op kenteken',['Oorsprong Naam']],['CZ','CZ','Letter op kenteken',['Oorsprong Naam']]];
+const CZ_NL={Praha:'Praag','Karlovy Vary':'Karlsbad','Plzeň':'Pilsen','České Budějovice':'Budweis'};
 function compactCSV(text,codeCol,labels){const rows=parseCSV(text);const hi=rows.findIndex(r=>r.some(c=>c.trim()==='Teamwork'));if(hi<0)throw new Error('kopregel niet gevonden');
   const H=rows[hi].map(c=>c.trim());const ci=H.indexOf(codeCol);const ps=PEOPLE.filter(p=>H.includes(p));const li=labels.map(c=>H.indexOf(c)).filter(i=>i>=0);
   const out=[];for(const r of rows.slice(hi+1)){const cell=i=>(r[i]||'').trim();const code=cell(ci);if(!code)continue;
-    const label=(li.map(cell).find(Boolean)||'').replace(/\t/g,' ');const m=ps.reduce((a,p,n)=>a|(cell(H.indexOf(p)).toUpperCase()==='TRUE'?1<<n:0),0);out.push(code+'\t'+label+'\t'+m)}
-  return {p:ps,r:out.join('\n')}}
+    let label=(li.map(cell).find(Boolean)||'').replace(/\t/g,' ');let alt=[];
+    if(H.includes('Hoofdstad')){const [cz,en]=label.split(' / ');label=cz.trim();const caps=cell(H.indexOf('Hoofdstad')).split(' / ').map(x=>x.trim()).filter(Boolean);alt=[en,...caps,...caps.map(x=>CZ_NL[x]),CZ_NL[label]].filter(a=>a&&a.trim()!==label).map(a=>a.trim());alt.en=en?[en.trim()]:[];alt.cap=caps[0]||''}const m=ps.reduce((a,p,n)=>a|(cell(H.indexOf(p)).toUpperCase()==='TRUE'?1<<n:0),0);out.push([code,label,m,alt])}
+  // hoofdstad die zelf een regio is (Praha bij Středočeský kraj): alleen de Engelse naam houden
+  const names=new Set(out.map(r=>r[1]));
+  return {p:ps,r:out.map(([c,l,m,a])=>{if(a.cap&&a.cap!==l&&names.has(a.cap))a=a.en;return c+'\t'+l+'\t'+m+(a.length?'\t'+[...new Set(a)].join(';'):'')}).join('\n')}}
 async function liveCompact(live){const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
   try{const s={};await Promise.all(SHEETS.map(async([k,tab,col,labels])=>{const r=await fetch(live.base+live.gids[tab]+'&t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);s[k]=compactCSV(await r.text(),col,labels)}));
     return {t:Date.now(),s}}finally{clearTimeout(to)}}
-function snapCompact(d){const s={};for(const [k] of SHEETS){const sh=d.sheets[k];s[k]={p:sh.people,r:sh.rows.map(r=>r.code+'\t'+String(r.naam||r.oorsprong||'').replace(/\t/g,' ')+'\t'+sh.people.reduce((a,p,n)=>a|(r.by.includes(p)?1<<n:0),0)).join('\n')}}
+function snapCompact(d){const s={};for(const [k] of SHEETS){const sh=d.sheets[k];if(!sh)continue;s[k]={p:sh.people,r:sh.rows.map(r=>r.code+'\t'+String(r.naam||r.oorsprong||'').replace(/\t/g,' ')+'\t'+sh.people.reduce((a,p,n)=>a|(r.by.includes(p)?1<<n:0),0)+(r.alt&&r.alt.length?'\t'+r.alt.join(';'):'')).join('\n')}}
   return {t:Date.parse('2026-11-30T12:00:00Z'),s}}
 function done(out){const ret=new URLSearchParams(location.search).get('return_to')||'pebblejs://close#';location.href=ret+encodeURIComponent(JSON.stringify(out))}
 document.getElementById('save').onclick=async()=>{
