@@ -215,6 +215,8 @@ table.rt td:first-child,table.rt th:first-child{position:sticky;left:0;backgroun
 .td{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .td-n{min-width:0;overflow-wrap:anywhere}.td-s{font-size:12px;color:var(--muted)}
 .td.done .td-s{color:var(--teamwork);font-weight:600}.td.done b,.td.done .td-n{opacity:.6;text-decoration:line-through}
+.btn.ghost.danger{color:var(--arnoud);border-color:color-mix(in srgb,var(--arnoud) 45%,transparent)}.btn.danger:not(.ghost){background:var(--arnoud);border-color:var(--arnoud);color:#fff}
+.todo-confirm{margin-top:10px;padding:12px;border:2px solid var(--arnoud);border-radius:12px;background:color-mix(in srgb,var(--arnoud) 8%,transparent)}.todo-confirm b{flex-basis:100%}.todo-confirm[hidden]{display:none}
 .x{border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
 @media (max-width:600px){.sr{grid-template-columns:minmax(0,1fr);gap:10px}.sr .cp{height:56px}.sr .cp-txt{font-size:28px}.sr .cp-band{width:30px}.td{grid-template-columns:auto auto minmax(0,1fr) auto;row-gap:2px}.td-s{grid-column:3}.searchrow input{font-size:24px}}
 body.spotmode header{display:none}
@@ -654,8 +656,13 @@ function fillTodo(){
   const done=it=>{const r=rowsOf(it.k)?.find(x=>x.code===it.code);if(!r)return false;return it.who?r.by.includes(it.who):nPeople(r,sheetPeople(it.k))>0};
   if(SPOT)spotCount();
   el.innerHTML=`<div class="todo">${t.map((it,i)=>{const d=done(it);return `<div class="td ${d?'done':''}"><span class="chip">${SHEETNAME[it.k]}</span><b class="mono">${esc(it.code)}</b><span class="td-n">${esc(it.naam)}${it.who?` · voor <span style="color:${COLOR(it.who)};font-weight:600">${esc(it.who)}</span>`:''}</span><span class="td-s">${d?'✓ staat in de sheet':new Date(it.at).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</span><button class="x" data-del="${i}" aria-label="Verwijder ${esc(it.code)}">×</button></div>`}).join('')}</div>
-   <div class="ctrls" style="margin-top:12px"><button class="btn ghost" id="todocopy">Kopieer lijst</button>${t.some(done)?'<button class="btn ghost" id="tododone">Verwijder wat al in de sheet staat</button>':''}<span class="small" id="todomsg" role="status"></span></div>`;
+   <div class="ctrls" style="margin-top:12px"><button class="btn ghost" id="todocopy">Kopieer lijst</button>${t.some(done)?'<button class="btn ghost" id="tododone">Verwijder wat al in de sheet staat</button>':''}<button class="btn ghost danger" id="todoclear">Lijst leegmaken</button><span class="small" id="todomsg" role="status"></span></div>
+   <div class="ctrls todo-confirm" id="todoconfirm" hidden role="alertdialog" aria-labelledby="todoconfirmq"><b id="todoconfirmq">Alle ${t.length} ${t.length===1?'kenteken':'kentekens'} uit de lijst wissen? Dit kan niet ongedaan worden.</b><button class="btn danger" id="todoclearyes">Ja, alles wissen</button><button class="btn ghost" id="todoclearno">Annuleren</button></div>`;
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const t=loadTodo();t.splice(+b.dataset.del,1);saveTodo(t);fillTodo();fillResults()});
+  const cf=document.getElementById('todoconfirm');
+  document.getElementById('todoclear').onclick=()=>{cf.hidden=false;document.getElementById('todoclearno').focus()};
+  document.getElementById('todoclearno').onclick=()=>{cf.hidden=true};
+  document.getElementById('todoclearyes').onclick=()=>{saveTodo([]);fillTodo();fillResults()};
   const dd=document.getElementById('tododone');if(dd)dd.onclick=()=>{saveTodo(loadTodo().filter(x=>!done(x)));fillTodo();fillResults()};
   document.getElementById('todocopy').onclick=()=>{const txt=loadTodo().map(x=>`${SHEETNAME[x.k]}\t${x.code}\t${x.naam}${x.who?'\t'+x.who:''}`).join('\n');
     const m=document.getElementById('todomsg');if(window.AndroidFiles){try{AndroidFiles.shareText('Nog af te vinken',txt);return}catch(e){}}
