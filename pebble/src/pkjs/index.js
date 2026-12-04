@@ -98,9 +98,16 @@ function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + 
 /* ---------- ingesproken tekst naar code ---------- */
 var SPOKEN = {a:'A',aa:'A',ah:'A',b:'B',be:'B',bee:'B',c:'C',ce:'C',cee:'C',se:'C',d:'D',de:'D',dee:'D',e:'E',ee:'E',f:'F',ef:'F',eff:'F',g:'G',ge:'G',gee:'G',h:'H',ha:'H',haa:'H',i:'I',ie:'I',j:'J',je:'J',jee:'J',k:'K',ka:'K',kaa:'K',l:'L',el:'L',ell:'L',m:'M',em:'M',n:'N',en:'N',o:'O',oo:'O',p:'P',pe:'P',pee:'P',q:'Q',ku:'Q',kuu:'Q',r:'R',er:'R',err:'R',s:'S',es:'S',ess:'S',t:'T',te:'T',tee:'T',u:'U',uu:'U',v:'V',ve:'V',vee:'V',w:'W',we:'W',wee:'W',x:'X',iks:'X',y:'Y',ij:'Y',ei:'Y',z:'Z',zet:'Z',zed:'Z',
   alfa:'A',alpha:'A',anton:'A',bernard:'B',bernhard:'B',cornelis:'C',dirk:'D',eduard:'E',ferdinand:'F',frederik:'F',gerard:'G',hendrik:'H',izaak:'I',isaak:'I',jan:'J',johan:'J',karel:'K',lodewijk:'L',maria:'M',marie:'M',nico:'N',otto:'O',pieter:'P',quinten:'Q',quintus:'Q',rudolf:'R',simon:'S',teunis:'T',theodoor:'T',utrecht:'U',victor:'V',willem:'W',xantippe:'X',ypsilon:'Y',ijmuiden:'Y',zaandam:'Z',zacharias:'Z',bravo:'B',charlie:'C',delta:'D',echo:'E',foxtrot:'F',golf:'G',hotel:'H',india:'I',juliet:'J',juliett:'J',kilo:'K',lima:'L',mike:'M',november:'N',oscar:'O',papa:'P',quebec:'Q',romeo:'R',sierra:'S',tango:'T',uniform:'U',victor:'V',whiskey:'W',whisky:'W',xray:'X',yankee:'Y',zulu:'Z'};
+// "Otto met puntjes", "o met twee puntjes", "u umlaut", "a trema" -> ö / ü / ä
+var UML = { A: 'ä', O: 'ö', U: 'ü' };
+function umlauts(t) {
+  return String(t).toLowerCase().replace(/([a-zäöü]+)[\s,]*(?:met\s+(?:twee\s+)?(?:puntjes|puntje|stipjes|stippen|stipje)(?:\s+erop)?|umlaut|trema)(?![a-z])/g, function (m, w) {
+    var L = SPOKEN[w] || (w.length === 1 ? w.toUpperCase() : ''); return UML[L] || m;
+  });
+}
 // beginletters van woorden: "Willem Bernhard Frederik" -> WBF (losse letters tellen ook mee)
 function initials(t) {
-  var toks = String(t).toLowerCase().replace(/[^a-zäöüëéèïij\s\-]/g, ' ').split(/[\s\-]+/).filter(Boolean), out = '';
+  var toks = umlauts(t).replace(/[^a-zäöüëéèïij\s\-]/g, ' ').split(/[\s\-]+/).filter(Boolean), out = '';
   if (!toks.length || toks.length > 4 || (toks.length === 1 && !SPOKEN[toks[0]])) return null;
   for (var i = 0; i < toks.length; i++) { var w = toks[i]; out += SPOKEN[w] || (w.indexOf('ij') === 0 ? 'Y' : w[0].toUpperCase()); }
   return out;
@@ -108,8 +115,7 @@ function initials(t) {
 function plain(s) { s = String(s || '').toLowerCase().replace(/^\s+|\s+$/g, ''); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {} return s; }
 function normQ(s) { return String(s || '').toUpperCase().replace(/[\s\-·.]/g, ''); }
 function spokenToCode(t) {
-  var s = String(t).toLowerCase().replace(/griekse\s+(ij|y)/g, 'y').replace(/x-ray/g, 'xray')
-    .replace(/([aou])\s*(umlaut|trema)/g, function (m, v) { return { a: 'ä', o: 'ö', u: 'ü' }[v]; });
+  var s = umlauts(t).replace(/griekse\s+(ij|y)/g, 'y').replace(/x-ray/g, 'xray');
   var toks = s.split(/[\s,.\-]+/).filter(Boolean), out = '';
   for (var i = 0; i < toks.length; i++) {
     var w = toks[i];
