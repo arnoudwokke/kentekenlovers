@@ -674,6 +674,7 @@ function spokenToCode(t){
 // beginletters van woorden: "Willem Bernhard Frederik" -> WBF (losse letters tellen ook mee)
 function initials(t){const toks=String(t).toLowerCase().replace(/[^a-zäöüëéèïij\s\-]/g,' ').split(/[\s\-]+/).filter(Boolean);
   if(!toks.length||toks.length>4||(toks.length===1&&!SPOKEN[toks[0]]))return null;return toks.map(w=>SPOKEN[w]||(w.startsWith('ij')?'Y':w[0].toUpperCase())).join('')}
+const spelled=t=>{const w=String(t).toLowerCase().split(/[\s,.\-]+/).filter(Boolean);return w.length>1&&w.some(x=>SPOKEN[x]&&x.length>3)};
 function pickVoice(alts){
   const codes=ALLCODES();
   for(const a of alts){const c=spokenToCode(a);if(c&&codes.has(c))return {q:c,heard:a}}
@@ -681,6 +682,8 @@ function pickVoice(alts){
   for(const a of alts){if(a.trim().length>=3&&isPlace(a))return {q:a.trim(),heard:a,place:true}}
   for(const a of alts){const c=initials(a);if(c&&codes.has(c))return {q:c,heard:a}}
   for(const a of alts){const c=spokenToCode(a);if(c)return {q:c,heard:a}}
+  // geen bestaande code: toch de beginletters tonen als er gespeld werd ("Willem Barend Otto" -> WBO), net als op het horloge
+  for(const a of alts){const c=initials(a);if(c&&spelled(a))return {q:c,heard:a}}
   const a=alts[0]||'';
   return {q:a.trim(),heard:a,place:false};
 }
